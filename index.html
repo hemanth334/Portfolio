@@ -1825,7 +1825,7 @@
       position: relative;
       margin-bottom: 2.5rem;
     }
-    
+
     .marquee-container {
       position: relative;
       overflow: hidden;
@@ -1833,7 +1833,7 @@
       display: flex;
       padding: 0.5rem 0;
     }
-    
+
     /* Subtle fade gradient on edges */
     .marquee-container::before,
     .marquee-container::after {
@@ -1845,37 +1845,37 @@
       z-index: 5;
       pointer-events: none;
     }
-    
+
     .marquee-container::before {
       left: 0;
       background: linear-gradient(to right, var(--bg-deep), transparent);
     }
-    
+
     .marquee-container::after {
       right: 0;
       background: linear-gradient(to left, var(--bg-deep), transparent);
     }
-    
+
     .marquee-track {
       display: flex;
       gap: 1.5rem;
       width: max-content;
       will-change: transform;
     }
-    
+
     .scroll-left-track {
       animation: scroll-left 32s linear infinite;
     }
-    
+
     .scroll-right-track {
       animation: scroll-right 32s linear infinite;
     }
-    
+
     /* Pause animation on hover */
     .marquee-track:hover {
       animation-play-state: paused;
     }
-    
+
     .tech-pill {
       display: inline-flex;
       align-items: center;
@@ -1892,19 +1892,19 @@
       white-space: nowrap !important;
       flex-shrink: 0 !important;
     }
-    
+
     .tech-pill:hover {
       transform: translateY(-2px) scale(1.05);
       border-color: var(--glass-border-hover);
       background: rgba(255, 255, 255, 0.08);
       box-shadow: 0 0 20px rgba(56, 225, 214, 0.25);
     }
-    
+
     [data-theme="light"] .tech-pill:hover {
       background: rgba(124, 108, 240, 0.06);
       box-shadow: 0 0 20px rgba(124, 108, 240, 0.15);
     }
-    
+
     .tech-pill img,
     .tech-pill svg {
       width: 24px;
@@ -1913,12 +1913,12 @@
       transition: transform 0.3s ease;
       display: block;
     }
-    
+
     .tech-pill:hover img,
     .tech-pill:hover svg {
       transform: scale(1.15) rotate(5deg);
     }
-    
+
     .tech-pill span {
       font-family: 'JetBrains Mono', monospace;
       font-size: var(--fs-small);
@@ -1927,20 +1927,22 @@
       white-space: nowrap !important;
       flex-shrink: 0 !important;
     }
-    
+
     @keyframes scroll-left {
       0% {
         transform: translateX(0);
       }
+
       100% {
         transform: translateX(-50%);
       }
     }
-    
+
     @keyframes scroll-right {
       0% {
         transform: translateX(-50%);
       }
+
       100% {
         transform: translateX(0);
       }
@@ -2061,7 +2063,7 @@
       hero: {
         eyebrow: "Intelligent Software & Full-Stack Projects",
         titleHtml: `Building <span class="glow">autonomous systems</span> and the software that runs them.`,
-        lede: `I design end-to-end — from responsive React frontends and RESTful backends to <span class="hl" data-tip="OpenCV models running live on Raspberry Pi">computer-vision pipelines deployed on real hardware</span>. Actively interviewing for Full-Stack and AI Engineering roles.`,
+        lede: `I design end-to-end — from responsive React frontends and RESTful backends to <span class="hl" data-tip="OpenCV models running live on Raspberry Pi">computer-vision pipelines deployed on real hardware</span>. Open for Full-Stack, Web Developer, and AI Engineering roles.`,
         stats: [
           { num: "5+", lbl: "Shipped projects" },
           { num: "2", lbl: "Research papers" },
@@ -2499,7 +2501,7 @@
     </div>
   </div>`;
 
-      document.getElementById('footer').innerHTML = `© 2026 ${DATA.name} · Designed & built with three.js`;
+      document.getElementById('footer').innerHTML = `© 2026 ${DATA.name} | All Rights Reserved`;
     }
 
     let lineMat, pointMat, fieldMat;
