@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "portfolio", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5502", "--bind", "127.0.0.1"], "port": 5502, "url": "http://127.0.0.1:5502" }
+  ]
+}

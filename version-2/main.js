@@ -1,0 +1,251 @@
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+
+/* ───────── Galleries: add or remove images here ───────── */
+const GALLERIES = {
+  traffic: {
+    folder: 'assets/traffic/',
+    items: [
+      ['overview.webp', 'Simulation and city operations screen'],
+      ['junction.webp', 'Junction with adaptive signals'],
+      ['control-panel.webp', 'Scenario control panel'],
+      ['emergency.webp', 'Emergency dispatch'],
+      ['ai-advisor.webp', 'AI timing advisor'],
+      ['logging.webp', 'Analytics logging'],
+      ['network-status.webp', 'Live network status'],
+      ['dashboard.webp', 'Dashboard'],
+      ['corridor-pressure.webp', 'Queue pressure by approach'],
+    ],
+  },
+  awards: {
+    folder: 'assets/awards/',
+    items: [
+      ['best-innovator.webp', 'Best Innovator Award'],
+      ['hackathon.webp', 'Smart India Hackathon internal round, third place'],
+      ['student-expo.webp', 'Student Expo 2024, top 25'],
+      ['anveshan.webp', 'Anveshan 2024, South Zone'],
+      ['achievers-dialogues.webp', 'Achievers Dialogues volunteer'],
+    ],
+  },
+  certificates: {
+    folder: 'assets/certificates/',
+    items: [
+      ['full-stack-bootcamp.webp', 'The Complete Full-Stack Web Development Bootcamp'],
+      ['data-visualization.webp', 'Data Visualization Techniques'],
+      ['dsa-using-java.webp', 'DSA using Java'],
+      ['beginner-dsa-java.webp', 'Beginner DSA in Java'],
+    ],
+  },
+};
+
+/* ───────── Menu ───────── */
+const menu = $('menu'), menuToggle = $('menuToggle');
+function setMenu(open) {
+  menu.classList.toggle('open', open);
+  menuToggle.setAttribute('aria-expanded', open);
+  menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+}
+menuToggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+document.addEventListener('click', e => { if (!e.target.closest('.top')) setMenu(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); menuToggle.focus(); }
+});
+
+// Mark the section being read
+const links = [...menu.querySelectorAll('a')];
+const sections = [...document.querySelectorAll('main > section')];
+function markSection() {
+  document.querySelector('.top').classList.toggle('solid', scrollY > 24);
+  const line = innerHeight * 0.35;
+  let now = sections.filter(s => s.getBoundingClientRect().top <= line).pop();
+  if (innerHeight + scrollY >= root.scrollHeight - 4) now = sections[sections.length - 1];
+  const id = now && now.id;
+  for (const a of links) a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+}
+addEventListener('scroll', markSection, { passive: true });
+addEventListener('resize', markSection);
+markSection();
+
+/* ───────── Resume ─────────
+   Put your PDF at assets/Hemanth-G-Resume.pdf, then change false to true. */
+const HAS_RESUME = false;
+for (const a of document.querySelectorAll('[data-resume]')) a.hidden = !HAS_RESUME;
+
+/* ───────── 3D scenes ───────── */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const canvases = [...document.querySelectorAll('canvas[data-scene]')];
+let world = null;
+try { world = Scenes.start({ canvases, still: calm.matches, night: root.dataset.theme === 'dark' }); }
+catch (e) { root.classList.add('no-3d'); }   // no WebGL: the page still reads in full
+
+if (world) {
+  const { hero, peek } = world.stages;
+  calm.addEventListener('change', () => world.setStill(calm.matches));
+  // Every model watches the pointer
+  let resting = 0;
+  const lookAt = (stage, x, y) => {
+    const r = stage.canvas.getBoundingClientRect();
+    stage.look.x = (x - r.left - r.width / 2) / (innerWidth * .5);
+    stage.look.y = (y - r.top - r.height * .38) / (innerHeight * .6);
+  };
+  addEventListener('pointermove', e => {
+    resting = performance.now() + 4000;
+    for (const k in world.stages) if (k !== 'peek' || !document.activeElement.closest('form')) lookAt(world.stages[k], e.clientX, e.clientY);
+  }, { passive: true });
+  // With no pointer around, the robot glances about by itself
+  setInterval(() => {
+    if (performance.now() < resting) return;
+    hero.look.x = Math.random() * 1.2 - .75; hero.look.y = Math.random() * .5 - .2;
+    if (!document.activeElement.closest('form')) { peek.look.x = Math.random() - .5; peek.look.y = Math.random() * .4; }
+  }, 2200);
+  setTimeout(() => hero.model.greet(3), 700);
+  $('robot').addEventListener('click', () => hero.model.jump());
+
+  // In the contact form it follows what is being typed
+  const watch = e => {
+    if (!e.target.matches('input, textarea')) return;
+    const r = e.target.getBoundingClientRect(), typed = Math.min(1, e.target.value.length / 34);
+    lookAt(peek, r.left + 20 + (r.width - 40) * typed, r.top + 20);
+    peek.look.x *= 1.5;
+  };
+  $('contactForm').addEventListener('focusin', watch);
+  $('contactForm').addEventListener('input', watch);
+
+  // Drag a project model to turn it
+  for (const k of ['dog', 'traffic', 'calendar']) {
+    const { canvas } = world.stages[k];
+    let from = null;
+    canvas.addEventListener('pointerdown', e => { from = e.clientX; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => { if (from !== null) { world.stages[k].drag += (e.clientX - from) * .011; from = e.clientX; } });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { from = null; });
+  }
+}
+
+/* ───────── Cards that lean toward the pointer ───────── */
+if (matchMedia('(hover: hover)').matches && !calm.matches) for (const el of document.querySelectorAll('[data-tilt]')) {
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 14 + 'deg');
+    el.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -9 + 'deg');
+  });
+  el.addEventListener('pointerleave', () => { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); });
+}
+
+/* Typing on a real keyboard presses the matching skill keys */
+addEventListener('keydown', e => {
+  if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || document.activeElement.closest('form, dialog')) return;
+  for (const li of document.querySelectorAll('.keys ul:not(.plain) li')) if (li.textContent[0].toLowerCase() === e.key.toLowerCase()) {
+    li.classList.add('down'); setTimeout(() => li.classList.remove('down'), 260);
+  }
+});
+
+/* ───────── Day and night ───────── */
+function setTheme(name) {
+  root.dataset.theme = name;
+  $('themeToggle').setAttribute('aria-label', name === 'dark' ? 'Switch to day' : 'Switch to night');
+  document.querySelector('meta[name="theme-color"]').content = name === 'dark' ? '#181a21' : '#f5f4f2';
+  if (world) world.setNight(name === 'dark');
+}
+setTheme(root.dataset.theme);
+$('themeToggle').addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  try { localStorage.setItem('portfolio-theme', next); } catch (e) { /* storage blocked: still switches for this visit */ }
+});
+
+/* ───────── Gallery viewer ───────── */
+const viewer = $('viewer'), thumbs = $('viewerThumbs');
+let gallery, index = 0;
+
+function show(i) {
+  const { folder, items } = gallery;
+  index = (i + items.length) % items.length;
+  const [file, title] = items[index];
+  $('viewerImage').src = folder + file;
+  $('viewerImage').alt = title;
+  $('viewerTitle').textContent = title;
+  $('viewerCount').textContent = `${index + 1} of ${items.length}`;
+  [...thumbs.children].forEach((b, n) => {
+    if (n !== index) return b.removeAttribute('aria-current');
+    b.setAttribute('aria-current', 'true');
+    thumbs.scrollLeft = b.offsetLeft - thumbs.clientWidth / 2 + b.clientWidth / 2;
+  });
+}
+function openGallery(name, start) {
+  gallery = GALLERIES[name];
+  thumbs.replaceChildren(...gallery.items.map(([file, title], n) => {
+    const b = document.createElement('button'), img = new Image();
+    b.type = 'button';
+    b.setAttribute('aria-label', title);
+    img.src = gallery.folder + file; img.alt = '';
+    b.append(img);
+    b.addEventListener('click', () => show(n));
+    return b;
+  }));
+  viewer.showModal();
+  root.style.overflow = 'hidden';
+  show(start);
+}
+for (const b of document.querySelectorAll('[data-gallery]')) {
+  b.addEventListener('click', () => openGallery(b.dataset.gallery, Number(b.dataset.index || 0)));
+}
+$('viewerPrev').addEventListener('click', () => show(index - 1));
+$('viewerNext').addEventListener('click', () => show(index + 1));
+$('viewerClose').addEventListener('click', () => viewer.close());
+viewer.addEventListener('close', () => { root.style.overflow = ''; });
+viewer.addEventListener('click', e => { if (e.target.matches('.frame')) viewer.close(); });
+viewer.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') show(index - 1);
+  if (e.key === 'ArrowRight') show(index + 1);
+});
+let touchX = null;
+viewer.addEventListener('touchstart', e => { touchX = e.target.closest('.frame') ? e.changedTouches[0].clientX : null; }, { passive: true });
+viewer.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const moved = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(moved) > 50) show(index + (moved < 0 ? 1 : -1));
+});
+
+/* ───────── Contact ───────── */
+const EMAIL = 'ghemanth388@gmail.com';
+const form = $('contactForm');
+const RULES = {
+  name: v => v ? '' : 'Add your name so I know who is writing.',
+  email: v => !v ? 'Add your email so I can reply.' : /^\S+@\S+\.\S+$/.test(v) ? '' : 'Check the address. It should look like name@example.com.',
+  message: v => v ? '' : 'Write a message first.',
+};
+function check(id) {
+  const text = RULES[id]($(id).value.trim());
+  $(id + 'Error').textContent = text;
+  text ? $(id).setAttribute('aria-invalid', 'true') : $(id).removeAttribute('aria-invalid');
+  return !text;
+}
+for (const id in RULES) $(id).addEventListener('input', () => { if ($(id).hasAttribute('aria-invalid')) check(id); });
+
+function mailLink() {
+  const v = id => $(id).value.trim();
+  const subject = `Portfolio message from ${v('name')}`;
+  const body = `${v('message')}\n\n${v('name')}\n${v('email')}`;
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const bad = Object.keys(RULES).filter(id => !check(id));
+  if (bad.length) return $(bad[0]).focus();
+  const a = document.createElement('a');
+  a.href = mailLink();
+  a.click();
+  if (world) world.stages.peek.model.greet(3);
+  $('formStatus').textContent = `Your email app should open now. Press send there to finish. If nothing opened, write to ${EMAIL}.`;
+});
+
+$('copyEmail').addEventListener('click', async () => {
+  const b = $('copyEmail');
+  try { await navigator.clipboard.writeText(EMAIL); b.textContent = 'Copied'; }
+  catch (e) {            // clipboard blocked: select the address so it can be copied by hand
+    getSelection().selectAllChildren(b.previousElementSibling);
+    b.textContent = 'Selected';
+  }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+});
