@@ -4,8 +4,8 @@
      npx esbuild src/scenes.js --bundle --minify --format=iife --global-name=Scenes --outfile=scenes.js */
 import {
   AmbientLight, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry,
-  DirectionalLight, Float32BufferAttribute, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial,
+  DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Fog, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Path, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Shape,
   SphereGeometry, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -104,6 +104,7 @@ function buildRobot() {
     happy.visible = false;
     return { open, happy, x: s * .27 };
   });
+  const mouth = onFace(H, 0, -.25, .11, .05, .03, glow, skull, 2.4); mouth.visible = false;
   for (const s of [-1, 1]) {
     const ear = group(skull, s * .8, 0, 0); ear.rotation.z = Math.PI / 2;
     disc(.23, .12, blue, ear); disc(.15, .2, shell, ear);
@@ -136,10 +137,11 @@ function buildRobot() {
     const sole = mesh(pebble(.208, .045, .3, 3), blue, root, s * .26, .045, .07); sole.rotation.y = s * .12;
   }
 
-  const state = { yaw: 0, pitch: 0, ex: 0, ey: 0, wave: 0, happy: 0, blink: 2, hop: 0, lift: 0 };
+  const state = { yaw: 0, pitch: 0, ex: 0, ey: 0, wave: 0, happy: 0, blink: 2, hop: 0, lift: 0, talk: false };
   return {
     root,
     greet(seconds = 2.6) { state.wave = Math.max(state.wave, seconds); state.happy = Math.max(state.happy, seconds * .8); },
+    talk(on) { state.talk = on; },
     jump() { if (state.hop <= 0) { state.hop = .62; this.greet(2); } },
     // look: {x, y} from -1 to 1
     update(dt, t, look) {
@@ -148,7 +150,9 @@ function buildRobot() {
       state.ex = damp(state.ex, clamp(look.x, -1, 1), 11, dt); state.ey = damp(state.ey, clamp(look.y, -1, 1), 11, dt);
       state.wave -= dt; state.happy -= dt; state.blink -= dt; state.hop = Math.max(0, state.hop - dt);
       if (state.blink < -.14) state.blink = 1.8 + Math.random() * 3.6;
-      head.rotation.set(state.pitch, state.yaw * .72, Math.sin(t * 1.1) * .018 - state.yaw * .05);
+      mouth.visible = state.talk;
+      if (state.talk) mouth.scale.y = .35 + Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) * 1.1;
+      head.rotation.set(state.pitch + (state.talk ? Math.sin(t * 6) * .025 : 0), state.yaw * .72, Math.sin(t * 1.1) * .018 - state.yaw * .05);
       body.rotation.y = state.yaw * .24; body.rotation.z = Math.sin(t * .9) * .012;
       body.position.y = 1.02 + Math.sin(t * 1.8) * .014;
       const h = state.hop > 0 ? Math.sin((1 - state.hop / .62) * Math.PI) : 0;
@@ -293,6 +297,201 @@ function buildCalendar() {
   };
 }
 
+/* ───────── House with a watching camera ───────── */
+function buildHome() {
+  const root = new Group(), wall = matte('#ffffff'), lawn = matte('#7fd3a4'), wood = matte('#ff8a5c'), lit = new MeshStandardMaterial({ color: '#ffe3a1', emissive: '#ffc861', emissiveIntensity: .55, roughness: .4 });
+  box(4, .24, 3.2, .12, lawn, root, 0, .12, 0);
+  const house = group(root, -.75, .24, -.35);
+  box(1.7, 1.2, 1.5, .06, wall, house, 0, .6, 0);
+  const gable = mesh(new CylinderGeometry(.98, .98, 1.46, 3), wall.clone(), house, 0, 1.36, 0); gable.material.flatShading = true; gable.rotation.set(Math.PI / 2, 0, 0); gable.scale.z = .56; gable.rotation.y = Math.PI;
+  for (const s of [-1, 1]) { const slab = box(1.34, .13, 1.8, .05, blue, house, s * .5, 1.55, 0); slab.rotation.z = -s * .7; }
+  box(.4, .74, .08, .04, wood, house, -.36, .38, .76); ball(.035, joint, house, -.23, .38, .82);
+  box(.5, .44, .07, .04, lit, house, .36, .7, .76); box(.52, .035, .1, .01, wall, house, .36, .7, .77); box(.035, .46, .1, .01, wall, house, .36, .7, .77);
+  // Camera on its post
+  const post = group(root, .72, .24, -.55); disc(.05, 1.75, joint, post, 0, .87, 0); disc(.16, .07, joint, post, 0, .035, 0);
+  const cam = group(post, 0, 1.86, 0), tilt = group(cam); tilt.rotation.x = .5;
+  mesh(pebble(.21, .19, .36, 3), shell, tilt); const eye = disc(.15, .1, dark, tilt, 0, 0, .33); eye.rotation.x = Math.PI / 2;
+  const lens = mesh(new CircleGeometry(.07, 32), glow, tilt, 0, 0, .385); lens.castShadow = false;
+  const lamp = new MeshStandardMaterial({ color: '#1fd07a', emissive: '#1fd07a', emissiveIntensity: 1 }); ball(.035, lamp, tilt, .1, .19, .12);
+  const light = new MeshBasicMaterial({ color: '#ffd75e', transparent: true, opacity: .3, depthWrite: false });
+  const beam = mesh(new CylinderGeometry(.09, .62, 2.35, 40, 1, true).translate(0, -1.175, 0), light, tilt, 0, 0, .38); beam.rotation.x = -Math.PI / 2 + .12; beam.castShadow = beam.receiveShadow = false;
+  // The visitor nobody invited
+  const guest = group(root, 1.28, .24, .95); mesh(pebble(.2, .3, .17, 2.6), joint, guest, 0, .3, 0); ball(.17, dark, guest, 0, .72, 0);
+  for (const s of [-1, 1]) ball(.03, glow, guest, s * .06, .74, .155).castShadow = false;
+  const toGuest = Math.atan2(1.28 - .72, .95 + .55);
+  return {
+    root,
+    update(dt, t) {
+      const a = .05 + Math.sin(t * .75) * .75, found = Math.abs(a - toGuest) < .24;
+      cam.rotation.y = a;
+      const c = found ? '#ff3b3b' : '#1fd07a'; lamp.color.set(c); lamp.emissive.set(c);
+      light.color.set(found ? '#ff5a4f' : '#ffd75e'); light.opacity = damp(light.opacity, found ? .5 : .3, 8, dt);
+      guest.position.y = .24 + (found ? Math.abs(Math.sin(t * 14)) * .07 : 0);
+    },
+  };
+}
+
+/* ───────── Humanoid, after the real one: printed plates, a mask and a pipe stand ───────── */
+function buildHumanoid() {
+  const root = new Group(), cream = matte('#eadfc6'), pipe = matte('#e3cf9f'), black = matte('#22252e'), hole = matte('#2b2d35'), wire = matte('#e2662c'), red = matte('#d8392f');
+  const rod = (from, to, r, mat, parent) => {
+    const a = new Vector3(...from), b = new Vector3(...to), m = mesh(new CapsuleGeometry(r, a.distanceTo(b), 10, 20), mat, parent);
+    m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.sub(a).normalize()); return m;
+  };
+  const cable = (pts, mat, parent, r = .012) => mesh(new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 40, r, 8), mat, parent);
+  // Stand
+  const feet = [[-.72, .06, .55], [.72, .06, .55], [.72, .06, -.5], [-.72, .06, -.5]];
+  feet.forEach((f, i) => { rod(f, feet[(i + 1) % 4], .05, pipe, root); ball(.075, pipe, root, ...f); rod(f, [Math.sign(f[0]) * .2, 1.06, Math.sign(f[2]) * .1], .043, pipe, root); });
+  const body = group(root, 0, 1.12, 0);
+  // Waist and torso
+  mesh(pebble(.4, .17, .24, 3), black, body, 0, .02, 0);
+  box(.6, .3, .32, .05, cream, body, 0, .24, 0);
+  mesh(pebble(.56, .42, .29, 4), cream, body, 0, .74, 0);
+  for (const s of [-1, 1]) {
+    const plate = mesh(pebble(.235, .27, .1, 3.6), shell, body, s * .3, .79, .235); plate.rotation.y = s * .16;
+    disc(.045, .1, joint, body, s * .19, .3, .16).rotation.x = Math.PI / 2;
+  }
+  box(.13, .72, .05, .02, cream, body, 0, .72, .285);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) box(.022, .036, .02, .004, hole, body, s * .036, .46 + i * .105, .308);
+  box(.12, .16, .03, .01, hole, body, 0, .24, .16);
+  cable([[-.18, 1.12, .1], [-.34, 1.24, .22], [-.08, 1.3, .27], [.16, 1.2, .24], [.34, 1.1, .1]], black, body);
+  cable([[.02, 1.14, .14], [.2, 1.42, .16], [.3, 1.22, .18], [.22, 1.08, .16]], black, body);
+  // Head
+  disc(.055, .4, joint, body, 0, 1.26, 0);
+  const head = group(body, 0, 1.44, .02), F = [.265, .37, .27, 2.35], skull = group(head, 0, .32, 0);
+  mesh(pebble(...F), shell, skull);
+  const eyes = [-1, 1].map(s => {
+    onFace(F, s * .1, .03, .062, .032, .004, dark, skull, 2).rotation.z = s * .12;
+    return onFace(F, s * .1, .03, .016, .016, .014, glow, skull, 2);
+  });
+  for (const [y, w] of [[.135, .2], [-.075, .19], [-.215, .15]]) onFace(F, 0, y, w, .0035, .003, hole, skull);
+  onFace(F, 0, .23, .003, .09, .003, hole, skull);
+  const nose = mesh(pebble(.034, .075, .05, 2.2), shell, skull, 0, -.02, .262); nose.rotation.x = -.16;
+  onFace(F, 0, -.145, .062, .016, .012, matte('#d9d5cf'), skull, 2);
+  for (const s of [-1, 1]) for (const y of [.18, -.05, -.12]) onFace(F, s * .175, y, .009, .009, .003, hole, skull, 2);
+  // Arms: black motor housing above, white forearm and jointed hand below
+  const arms = [-1, 1].map(s => {
+    const shoulder = group(body, s * .62, .98, 0);
+    mesh(pebble(.17, .16, .17, 2.6), black, shoulder); mesh(pebble(.13, .06, .14, 3), s < 0 ? black : cream, shoulder, s * .03, .12, 0);
+    box(.2, .42, .22, .05, black, shoulder, s * .03, -.3, 0);
+    disc(.062, .2, s < 0 ? blue : red, shoulder, s * .03, -.32, .07);
+    cable([[s * .1, -.08, -.08], [s * .24, -.24, -.02], [s * .2, -.46, .02], [s * .05, -.56, .06]], wire, shoulder);
+    cable([[s * -.1, -.05, -.06], [s * -.2, -.3, -.02], [s * -.12, -.5, .04]], wire, shoulder);
+    const elbow = group(shoulder, s * .03, -.6, 0);
+    disc(.07, .2, joint, elbow).rotation.z = Math.PI / 2; box(.3, .03, .04, .01, black, elbow, 0, -.06, .06);
+    mesh(new LatheGeometry(new CatmullRomCurve3([[.07, 0], [.13, -.1], [.145, -.24], [.11, -.42], [.075, -.54]].map(p => new Vector3(p[0], p[1], 0))).getPoints(30).reverse().map(p => new Vector2(p.x, p.y)), 40), shell, elbow, 0, -.04, 0);
+    const hand = group(elbow, 0, -.6, 0);
+    disc(.07, .06, black, hand); box(.19, .2, .07, .03, shell, hand, 0, -.13, 0);
+    const fingers = [-.075, -.025, .025, .075].map((x, i) => {
+      const base = group(hand, x, -.23, 0), l = [.075, .095, .09, .07][i]; base.rotation.z = x * 1.8;
+      ball(.024, joint, base); pill(.021, l, shell, base, 0, -.065, 0);
+      const tip = group(base, 0, -.07 - l * .75, 0); ball(.021, joint, tip); pill(.018, l * .7, shell, tip, 0, -.05, 0);
+      return { base, tip, i };
+    });
+    const thumb = group(hand, -s * .1, -.09, .01); thumb.rotation.z = -s * .9; ball(.026, joint, thumb); pill(.023, .1, shell, thumb, 0, -.08, 0);
+    return { s, shoulder, elbow, hand, fingers };
+  });
+  return {
+    root,
+    update(dt, t, look) {
+      head.rotation.y = damp(head.rotation.y, clamp(look.x, -1, 1) * .6 + Math.sin(t * .5) * .12, 4, dt);
+      head.rotation.x = damp(head.rotation.x, clamp(look.y, -1, 1) * .25, 4, dt);
+      body.rotation.y = Math.sin(t * .4) * .05;
+      const shut = t % 4.3 < .13 ? .1 : 1; for (const e of eyes) e.scale.y = shut;
+      for (const { s, shoulder, elbow, hand, fingers } of arms) {
+        const k = .5 + .5 * Math.sin(t * .8 + (s > 0 ? 0 : 2.2)), e = k * k * (3 - 2 * k);
+        shoulder.rotation.set(lerp(-.1, -.5, e), 0, s * lerp(.22, .62, e));
+        elbow.rotation.set(lerp(-.25, -1, e), 0, s * lerp(.02, .3, e));
+        hand.rotation.set(0, s * lerp(-.3, -1.1, e), 0);
+        for (const { base, tip, i } of fingers) { const c = .12 + Math.max(0, Math.sin(t * 1.6 + i * .45 + s)) * .55; base.rotation.x = -c; tip.rotation.x = -c * 1.1; }
+      }
+    },
+  };
+}
+
+/* ───────── Background: robot parts adrift behind the page ───────── */
+const round = { bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 4, curveSegments: 28 };
+function gearShape(teeth, r, tooth, bore) {
+  const s = new Shape(), step = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) [[0, r], [.28, r], [.38, r + tooth], [.72, r + tooth], [.82, r]].forEach(([k, d], j) => {
+    const a = (i + k) * step; s[i || j ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d);
+  });
+  const hole = (x, y, q) => { const p = new Path(); p.absarc(x, y, q, 0, Math.PI * 2, true); s.holes.push(p); };
+  hole(0, 0, bore); if (r > .8) for (let i = 0; i < 5; i++) hole(Math.cos(i * 1.2566) * r * .6, Math.sin(i * 1.2566) * r * .6, r * .15);
+  return s;
+}
+const PARTS = {
+  gear: (g, a, b) => { mesh(new ExtrudeGeometry(gearShape(14, .86, .2, .22), { ...round, depth: .22 }).center(), a, g); },
+  cog: (g, a, b) => { mesh(new ExtrudeGeometry(gearShape(9, .56, .18, .2), { ...round, depth: .26 }).center(), b, g); },
+  nut: (g, a, b) => {
+    const s = new Shape(); for (let i = 0; i < 6; i++) s[i ? 'lineTo' : 'moveTo'](Math.cos(i * Math.PI / 3) * .56, Math.sin(i * Math.PI / 3) * .56);
+    const p = new Path(); p.absarc(0, 0, .28, 0, Math.PI * 2, true); s.holes.push(p);
+    mesh(new ExtrudeGeometry(s, { ...round, depth: .3 }).center(), a, g);
+  },
+  bolt: (g, a, b) => {
+    const s = new Shape(); for (let i = 0; i < 6; i++) s[i ? 'lineTo' : 'moveTo'](Math.cos(i * Math.PI / 3) * .4, Math.sin(i * Math.PI / 3) * .4);
+    mesh(new ExtrudeGeometry(s, { ...round, depth: .2 }).center(), a, g, 0, .62, 0).rotation.x = Math.PI / 2;
+    disc(.2, 1.1, a, g, 0, 0, 0); for (let i = 0; i < 7; i++) mesh(new TorusGeometry(.2, .034, 10, 32), a, g, 0, -.5 + i * .11, 0).rotation.x = Math.PI / 2 + .07;
+  },
+  joint: (g, a, b) => { ball(.4, b, g); mesh(new TorusGeometry(.52, .09, 18, 56), a, g).rotation.x = 1.2; pill(.16, .6, a, g, 0, -.72, 0); },
+  key: (g, a, b) => { box(1, .34, 1, .13, a, g); box(.8, .16, .8, .07, a, g, 0, .19, 0); mesh(new TorusGeometry(.15, .035, 12, 32), b, g, 0, .275, 0).rotation.x = Math.PI / 2; },
+  spring: (g, a, b) => {
+    const pts = []; for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 11; pts.push(new Vector3(Math.cos(t) * .3, i / 120 * 1.4 - .7, Math.sin(t) * .3)); }
+    mesh(new TubeGeometry(new CatmullRomCurve3(pts), 260, .055, 10), a, g);
+  },
+};
+// kind, side of the page (-1 left to 1 right), place down the page (0 to 1), depth (0 near, 1 far), size
+const DRIFT = [
+  ['gear', -1.02, .06, .1, 1.25], ['bolt', 1, .02, .25, .95], ['joint', .3, .1, .9, .8], ['key', -.42, .2, .8, .8], ['cog', 1.05, .24, .05, 1.2],
+  ['spring', -.98, .3, .35, 1], ['nut', .5, .33, .85, .85], ['key', 1, .43, .3, 1.05], ['gear', -.2, .46, 1, .9], ['nut', -1.05, .5, .12, 1.1],
+  ['joint', .96, .6, .15, 1.05], ['bolt', -.55, .63, .85, .8], ['cog', -1, .7, .3, 1.1], ['spring', .42, .73, .95, .8], ['gear', 1.06, .8, .2, 1.3],
+  ['key', -.98, .87, .2, 1.05], ['cog', .1, .9, .9, .8], ['nut', .94, .95, .4, .9],
+];
+function buildParts() {
+  const root = new Group(), plain = new MeshStandardMaterial({ roughness: .42, metalness: .08 }), tint = new MeshStandardMaterial({ roughness: .38, metalness: .05 });
+  const items = DRIFT.map(([kind, side, down, depth, size], i) => {
+    const g = group(root); PARTS[kind](g, plain, tint); g.scale.setScalar(size);
+    g.traverse(o => { o.castShadow = o.receiveShadow = false; });
+    g.rotation.set(i * 1.7, i * 2.3, i * .9);
+    return { g, size, side, down, depth, turn: .05 + (i % 5) * .022, dir: i % 2 ? 1 : -1 };
+  });
+  let last = scrollY, spin = 0, shown = scrollY;
+  return {
+    root, plain, tint, items, half: 8,
+    update(dt, t, look) {
+      spin = damp(spin, clamp((scrollY - last) / 60, -4, 4), 4, dt); last = scrollY;
+      shown = dt > .01 ? damp(shown, scrollY, 9, dt) : scrollY;
+      for (const { g, side, down, depth, turn, dir } of items) {
+        const z = -depth * 9, reach = (16 - z) / 16, span = 15 * reach;      // farther parts travel less, so the page gains depth
+        const y = ((down * span - shown * .0062 / reach) % span + span) % span;
+        g.position.set(side * this.half * reach * 1.01 - look.x * (.5 - depth * .3), span / 2 - (span - y) + Math.sin(t * .35 + down * 20) * .16 + look.y * (.35 - depth * .2), z);
+        g.position.y *= -1;
+        g.rotation.x += dt * turn * dir * (1 + Math.abs(spin) * 3); g.rotation.y += dt * (turn * 1.3 + spin * .35) * dir;
+      }
+    },
+  };
+}
+class Backdrop {
+  constructor(name, canvas, env) {
+    Object.assign(this, { name, canvas, back: true, ctx: canvas.getContext('2d'), look: { x: 0, y: 0 }, soft: { x: 0, y: 0 }, seen: false, time: 0 });
+    this.scene = new Scene(); this.scene.environment = env; this.scene.fog = new Fog('#fff', 13, 30);
+    this.model = buildParts(); this.scene.add(this.model.root);
+    this.key = new DirectionalLight('#ffffff', 1.6); this.key.position.set(-4, 7, 6); this.scene.add(this.key);
+    this.camera = new PerspectiveCamera(42, 1, .1, 60); this.camera.position.z = 16;
+  }
+  frame(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); this.model.half = Math.tan(MathUtils.degToRad(21)) * 16 * aspect; for (const { g, size } of this.model.items) g.scale.setScalar(size * clamp(aspect / 1.4, .5, 1)); }
+  night(on) {
+    this.model.plain.color.set(on ? '#4a5268' : '#dbe3ef'); this.model.tint.color.set(on ? '#3f57b4' : '#9db0ea');
+    this.scene.fog.color.set(on ? '#101116' : '#e8edf5'); this.scene.environmentIntensity = on ? .35 : .62; this.key.intensity = 1.5;
+  }
+  enter() {}
+  step(dt) {
+    this.time += dt;
+    this.soft.x = damp(this.soft.x, clamp(this.look.x, -1, 1), 2.5, dt); this.soft.y = damp(this.soft.y, clamp(this.look.y, -1, 1), 2.5, dt);
+    this.model.update(dt, this.time, this.soft);
+  }
+}
+
 /* ───────── Stage: lights, floor and camera for one model ───────── */
 const SETUPS = {
   hero: { build: buildRobot, eye: [0, 1.62, 7.2], aim: [.1, 1.56, 0], fit: [3.1, 3.75], turn: -.2 },
@@ -300,6 +499,9 @@ const SETUPS = {
   dog: { build: buildDog, eye: [3.1, 1.75, 5], aim: [0, .72, .05], fit: [2.9, 2.1], turn: .1, spin: true },
   traffic: { build: buildTraffic, eye: [-3.4, 3.9, 6.2], aim: [0, .98, 0], fit: [4.8, 4.35], turn: 0, spin: true },
   calendar: { build: buildCalendar, eye: [-1.8, 2.3, 6.6], aim: [0, 1.25, 0], fit: [4, 3.1], turn: 0, spin: true },
+  home: { build: buildHome, eye: [2.6, 3.1, 6.4], aim: [0, 1.02, 0], fit: [4.7, 3.5], turn: 0, spin: true },
+  humanoid: { build: buildHumanoid, eye: [1.1, 2.1, 7], aim: [0, 1.52, 0], fit: [3.5, 3.45], turn: 0, spin: true },
+  welcome: { build: buildRobot, eye: [0, 2.14, 7], aim: [.12, 1.81, 0], fit: [2.9, 3.88], turn: 0 },
 };
 
 class Stage {
@@ -327,8 +529,11 @@ class Stage {
     this.scene.environmentIntensity = on ? .38 : .72; this.key.intensity = on ? 1.7 : 2.1; this.rim.intensity = on ? 3 : 1.1; this.fill.intensity = on ? .12 : .35;
     this.floor.material.opacity = on ? .5 : .2;
   }
+  // Turns the model onto the stage when its project is picked
+  enter() { this.drag = 0; this.spun = -3.6; this.size = .55; }
   step(dt) {
     this.time += dt;
+    if (this.size < 1) this.pivot.scale.setScalar(this.size = Math.min(1, damp(this.size, 1.02, 7, dt)));
     if (this.setup.spin) this.pivot.rotation.y = this.setup.turn + Math.sin(this.time * .35) * .28 + (this.spun = damp(this.spun, this.drag, 8, dt));
     this.model.update(dt, this.time, this.look);
   }
@@ -347,7 +552,8 @@ export function start({ canvases, still = false, night = false }) {
 
   function draw(stage) {
     const { canvas, ctx } = stage;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2) * quality, w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    // The background covers the whole window and sits out of focus, so it needs fewer pixels
+    const dpr = Math.min(window.devicePixelRatio || 1, stage.back ? (innerWidth < 800 ? 1.5 : 1) : 2) * quality, w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h) return;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; stage.frame(w / h); }
     if (w > bw || h > bh) { bw = Math.max(bw, w); bh = Math.max(bh, h); renderer.setSize(bw, bh, false); }
@@ -362,7 +568,7 @@ export function start({ canvases, still = false, night = false }) {
     if (still && s.seen) draw(s);
   }), { rootMargin: '80px' });
   for (const canvas of canvases) {
-    const s = stages[canvas.dataset.scene] = new Stage(canvas.dataset.scene, canvas, env);
+    const s = stages[canvas.dataset.scene] = new (canvas.dataset.scene === 'parts' ? Backdrop : Stage)(canvas.dataset.scene, canvas, env);
     s.night(night); s.step(.001);
     seen.observe(canvas);
   }

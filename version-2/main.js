@@ -2,7 +2,51 @@ const $ = id => document.getElementById(id);
 const root = document.documentElement;
 
 /* ───────── Galleries: add or remove images here ───────── */
+// A third entry makes the item a video, with the first file as its still picture.
 const GALLERIES = {
+  internship: {
+    folder: 'assets/photos/internship/',
+    items: [['certificate.webp', 'Certificate of internship completion, Makerspace']],
+  },
+  dog: {
+    folder: 'assets/photos/dog/',
+    items: [
+      ['standing.webp', 'RoboDog on its feet'],
+      ['moving.webp', 'RoboDog moving', 'moving.mp4'],
+      ['bench.webp', 'On the bench with its computer'],
+      ['early-build.webp', 'An early build of the frame'],
+      ['demo.webp', 'Showing RoboDog to visitors'],
+      ['demo-wide.webp', 'Questions during the demo'],
+      ['nqcomp-certificate.webp', 'Certificate of presentation, NQComp 2026'],
+    ],
+  },
+  humanoid: {
+    folder: 'assets/photos/humanoid/',
+    items: [
+      ['bench.webp', 'Humanoid upper body on the bench'],
+      ['arms-out.webp', 'Both arms spread'],
+      ['printing.webp', 'A part on the 3D printer'],
+      ['stand.webp', 'On its taller stand'],
+    ],
+  },
+  caretoken: {
+    folder: 'assets/photos/caretoken/',
+    items: [
+      ['find-a-time.webp', 'Every free time on one board'],
+      ['doctors.webp', 'Find a doctor'],
+      ['doctor-profile.webp', 'Doctor profile and booking'],
+      ['my-appointments.webp', 'Tokens and appointments'],
+      ['doctor-queue.webp', 'The doctor\'s queue for today'],
+      ['doctor-requests.webp', 'Requests waiting for the doctor'],
+      ['admin-overview.webp', 'Clinic overview'],
+      ['admin-bookings.webp', 'Clinic bookings'],
+      ['login.webp', 'Log in'],
+      ['find-a-time-dark.webp', 'Dark theme'],
+      ['phone-find-a-time.webp', 'Free times on a phone'],
+      ['phone-my-appointments.webp', 'Appointments on a phone'],
+      ['phone-doctor-queue.webp', 'Doctor\'s queue on a phone'],
+    ],
+  },
   traffic: {
     folder: 'assets/traffic/',
     items: [
@@ -22,7 +66,7 @@ const GALLERIES = {
     items: [
       ['best-innovator.webp', 'Best Innovator Award'],
       ['hackathon.webp', 'Smart India Hackathon internal round, third place'],
-      ['student-expo.webp', 'Student Expo 2024, top 25'],
+      ['student-expo.webp', 'Student Expo 2024, top 25 of 450'],
       ['anveshan.webp', 'Anveshan 2024, South Zone'],
       ['achievers-dialogues.webp', 'Achievers Dialogues volunteer'],
     ],
@@ -68,8 +112,8 @@ addEventListener('resize', markSection);
 markSection();
 
 /* ───────── Resume ─────────
-   Put your PDF at assets/Hemanth-G-Resume.pdf, then change false to true. */
-const HAS_RESUME = false;
+   To update it, replace assets/Hemanth-G-Resume.pdf and keep the name. False hides the buttons. */
+const HAS_RESUME = true;
 for (const a of document.querySelectorAll('[data-resume]')) a.hidden = !HAS_RESUME;
 
 /* ───────── 3D scenes ───────── */
@@ -113,7 +157,7 @@ if (world) {
   $('contactForm').addEventListener('input', watch);
 
   // Drag a project model to turn it
-  for (const k of ['dog', 'traffic', 'calendar']) {
+  for (const k of ['dog', 'humanoid', 'traffic', 'calendar', 'home']) {
     const { canvas } = world.stages[k];
     let from = null;
     canvas.addEventListener('pointerdown', e => { from = e.clientX; canvas.setPointerCapture(e.pointerId); });
@@ -121,6 +165,30 @@ if (world) {
     for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { from = null; });
   }
 }
+
+/* ───────── Project picker ───────── */
+const tabs = [...document.querySelectorAll('.picker [role="tab"]')];
+function pick(tab) {
+  for (const t of tabs) {
+    const on = t === tab, page = $(t.getAttribute('aria-controls'));
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    page.hidden = !on;
+    page.classList.toggle('enter', on);
+    const canvas = on && page.querySelector('canvas');
+    if (canvas && world && !calm.matches) world.stages[canvas.dataset.scene].enter();
+  }
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => pick(tab));
+  tab.addEventListener('keydown', e => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = tabs[(to + tabs.length) % tabs.length];
+    pick(next); next.focus();
+  });
+});
 
 /* ───────── Cards that lean toward the pointer ───────── */
 if (matchMedia('(hover: hover)').matches && !calm.matches) for (const el of document.querySelectorAll('[data-tilt]')) {
@@ -144,7 +212,7 @@ addEventListener('keydown', e => {
 function setTheme(name) {
   root.dataset.theme = name;
   $('themeToggle').setAttribute('aria-label', name === 'dark' ? 'Switch to day' : 'Switch to night');
-  document.querySelector('meta[name="theme-color"]').content = name === 'dark' ? '#181a21' : '#f5f4f2';
+  document.querySelector('meta[name="theme-color"]').content = name === 'dark' ? '#181a21' : '#e8edf5';
   if (world) world.setNight(name === 'dark');
 }
 setTheme(root.dataset.theme);
@@ -158,10 +226,25 @@ $('themeToggle').addEventListener('click', () => {
 const viewer = $('viewer'), thumbs = $('viewerThumbs');
 let gallery, index = 0;
 
+function stopVideo() {
+  const video = $('viewerVideo');
+  video.pause();
+  if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
+}
 function show(i) {
   const { folder, items } = gallery;
   index = (i + items.length) % items.length;
-  const [file, title] = items[index];
+  const [file, title, film] = items[index], video = $('viewerVideo');
+  $('viewerImage').hidden = !!film;
+  video.hidden = !film;
+  stopVideo();
+  if (film) {
+    video.poster = folder + file;
+    video.src = folder + film;
+    video.setAttribute('aria-label', title);
+    if (!calm.matches) video.play().catch(() => {});   // blocked autoplay: the controls still work
+  }
+  $('viewerPrev').hidden = $('viewerNext').hidden = thumbs.hidden = items.length < 2;
   $('viewerImage').src = folder + file;
   $('viewerImage').alt = title;
   $('viewerTitle').textContent = title;
@@ -193,9 +276,10 @@ for (const b of document.querySelectorAll('[data-gallery]')) {
 $('viewerPrev').addEventListener('click', () => show(index - 1));
 $('viewerNext').addEventListener('click', () => show(index + 1));
 $('viewerClose').addEventListener('click', () => viewer.close());
-viewer.addEventListener('close', () => { root.style.overflow = ''; });
+viewer.addEventListener('close', () => { root.style.overflow = ''; stopVideo(); });
 viewer.addEventListener('click', e => { if (e.target.matches('.frame')) viewer.close(); });
 viewer.addEventListener('keydown', e => {
+  if (e.target.matches('video')) return;   // arrows seek inside the video
   if (e.key === 'ArrowLeft') show(index - 1);
   if (e.key === 'ArrowRight') show(index + 1);
 });
@@ -244,8 +328,8 @@ $('copyEmail').addEventListener('click', async () => {
   const b = $('copyEmail');
   try { await navigator.clipboard.writeText(EMAIL); b.textContent = 'Copied'; }
   catch (e) {            // clipboard blocked: select the address so it can be copied by hand
-    getSelection().selectAllChildren(b.previousElementSibling);
+    getSelection().selectAllChildren($('emailText'));
     b.textContent = 'Selected';
   }
-  setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  setTimeout(() => { b.textContent = 'Copy email address'; }, 2000);
 });
