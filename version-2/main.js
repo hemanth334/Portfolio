@@ -148,7 +148,7 @@ if (world) {
 
   // In the contact form it follows what is being typed
   const watch = e => {
-    if (!e.target.matches('input, textarea')) return;
+    if (!e.target.matches('#name, textarea')) return;
     const r = e.target.getBoundingClientRect(), typed = Math.min(1, e.target.value.length / 34);
     lookAt(peek, r.left + 20 + (r.width - 40) * typed, r.top + 20);
     peek.look.x *= 1.5;
@@ -291,12 +291,86 @@ viewer.addEventListener('touchend', e => {
   if (Math.abs(moved) > 50) show(index + (moved < 0 ? 1 : -1));
 });
 
+/* ───────── Awards and certificates: a carousel in 3D ─────────
+   `at` is the card in front. It eases toward `to`, and every card is placed by its distance from it. */
+for (const reel of document.querySelectorAll('.reel')) {
+  const deck = reel.querySelector('.deck'), cards = [...deck.children], count = cards.length;
+  let at = 0, to = 0, frame = 0, drag = null, dragged = false;
+  reel.classList.add('on');
+
+  const front = () => ((Math.round(to) % count) + count) % count;
+  const place = () => cards.forEach((card, i) => {
+    let d = (((i - at) % count) + count) % count;
+    if (d > count / 2) d -= count;
+    const far = Math.abs(d), side = Math.max(-1, Math.min(1, d));
+    card.style.transform = `translateX(${side * 58 + (d - side) * 2}%) translateZ(${-Math.min(far, 1) * 260 - Math.max(0, far - 1) * 160}px) rotateY(${side * -48}deg)`;
+    card.style.zIndex = 10 - Math.round(far * 2);
+    card.style.visibility = far > 1.85 && count < 5 ? 'hidden' : '';
+    card.firstElementChild.style.filter = `brightness(${1 - Math.min(far, 2) * .22})`;
+    card.lastElementChild.style.opacity = Math.max(0, 1 - far * 2.5);
+  });
+  const run = () => {
+    at += (to - at) * .16;
+    if (Math.abs(to - at) < .002) { at = to; frame = 0; } else frame = requestAnimationFrame(run);
+    place();
+  };
+  const go = n => {
+    to = n;
+    const f = front();
+    cards.forEach((card, i) => { card.classList.toggle('front', i === f); card.tabIndex = i === f ? 0 : -1; });
+    reel.querySelector('[role="status"]').textContent = `${f + 1} of ${count}`;
+    if (calm.matches) { at = to; place(); } else if (!frame) frame = requestAnimationFrame(run);
+  };
+
+  for (const b of reel.querySelectorAll('[data-step]')) b.addEventListener('click', () => go(Math.round(to) + Number(b.dataset.step)));
+  reel.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const inDeck = deck.contains(document.activeElement);
+    go(Math.round(to) + step);
+    if (inDeck) cards[front()].focus({ preventScroll: true });
+  });
+  deck.addEventListener('pointerdown', e => { if (e.button === 0) { drag = { x: e.clientX, from: to }; dragged = false; } });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const moved = e.clientX - drag.x;
+    if (Math.abs(moved) > 6) dragged = true;
+    if (!dragged) return;
+    to = drag.from - moved / (cards[0].offsetWidth * .6);
+    if (!frame) frame = requestAnimationFrame(run);
+  });
+  const drop = e => {
+    if (!drag) return;
+    const moved = e.clientX - drag.x, { from } = drag;
+    drag = null;
+    if (!dragged) return;
+    const near = Math.round(to);   // a short flick still turns one card
+    go(near === from && Math.abs(moved) > 40 ? from - Math.sign(moved) : near);
+  };
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
+  // A side card comes to the front first; only the front one opens the viewer
+  deck.addEventListener('click', e => {
+    const i = cards.indexOf(e.target.closest('.deck > button'));
+    if (i < 0) return;
+    const swiped = dragged && e.detail > 0;
+    dragged = false;
+    if (!swiped && i === front()) return;
+    e.stopPropagation();
+    if (swiped) return;
+    let d = i - front();
+    if (d > count / 2) d -= count; else if (d < -count / 2) d += count;
+    go(Math.round(to) + d);
+  }, true);
+  go(0); place();
+}
+
 /* ───────── Contact ───────── */
-const EMAIL = 'ghemanth388@gmail.com';
+const EMAIL = 'ghemanth388@gmail.com', WHATSAPP = '919353000578';
 const form = $('contactForm');
 const RULES = {
   name: v => v ? '' : 'Add your name so I know who is writing.',
-  email: v => !v ? 'Add your email so I can reply.' : /^\S+@\S+\.\S+$/.test(v) ? '' : 'Check the address. It should look like name@example.com.',
   message: v => v ? '' : 'Write a message first.',
 };
 function check(id) {
@@ -307,21 +381,22 @@ function check(id) {
 }
 for (const id in RULES) $(id).addEventListener('input', () => { if ($(id).hasAttribute('aria-invalid')) check(id); });
 
-function mailLink() {
-  const v = id => $(id).value.trim();
-  const subject = `Portfolio message from ${v('name')}`;
-  const body = `${v('message')}\n\n${v('name')}\n${v('email')}`;
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+function sendLink(way) {
+  const name = $('name').value.trim(), message = $('message').value.trim(), topic = form.elements.topic.value;
+  if (way === 'whatsapp') return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi Hemanth, I'm ${name}.\nAbout: ${topic}\n\n${message}`)}`;
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(`${topic}: message from ${name}`)}&body=${encodeURIComponent(`${message}\n\n${name}`.replace(/\n/g, '\r\n'))}`;
 }
 form.addEventListener('submit', e => {
   e.preventDefault();
   const bad = Object.keys(RULES).filter(id => !check(id));
   if (bad.length) return $(bad[0]).focus();
   const a = document.createElement('a');
-  a.href = mailLink();
+  const way = e.submitter && e.submitter.value === 'email' ? 'email' : 'whatsapp';
+  a.href = sendLink(way);
+  if (way === 'whatsapp') { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   a.click();
   if (world) world.stages.peek.model.greet(3);
-  $('formStatus').textContent = `Your email app should open now. Press send there to finish. If nothing opened, write to ${EMAIL}.`;
+  $('formStatus').textContent = `${way === 'email' ? 'Your email app' : 'WhatsApp'} should open now. Press send there to finish. If nothing opened, write to ${EMAIL}.`;
 });
 
 $('copyEmail').addEventListener('click', async () => {
