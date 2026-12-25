@@ -48,17 +48,30 @@ const GALLERIES = {
     ],
   },
   traffic: {
-    folder: 'assets/traffic/',
+    folder: 'assets/photos/traffic/',
     items: [
-      ['overview.webp', 'Simulation and city operations screen'],
-      ['junction.webp', 'Junction with adaptive signals'],
-      ['control-panel.webp', 'Scenario control panel'],
-      ['emergency.webp', 'Emergency dispatch'],
-      ['ai-advisor.webp', 'AI timing advisor'],
-      ['logging.webp', 'Analytics logging'],
-      ['network-status.webp', 'Live network status'],
-      ['dashboard.webp', 'Dashboard'],
-      ['corridor-pressure.webp', 'Queue pressure by approach'],
+      ['battle-mgroad-light.webp', 'Four controllers, same traffic: MG Road'],
+      ['camera-counting-dark.webp', 'Counting vehicles in a real video'],
+      ['predict-mgroad-dark.webp', 'Queues forecast one minute ahead, MG Road'],
+      ['results-mgroad-dark.webp', '80 traffic patterns compared, MG Road'],
+      ['results-majestic-light.webp', '80 traffic patterns compared, Majestic'],
+      ['inside-the-ai-mgroad-light.webp', 'Why the AI picks a light, MG Road'],
+      ['inside-the-ai-majestic-dark.webp', 'Why the AI picks a light, Majestic'],
+      ['battle-goraguntepalya-light.webp', 'Four controllers at Goraguntepalya'],
+      ['battle-majestic-map-dark.webp', 'Four controllers across Majestic'],
+      ['battle-gridcity-dark.webp', 'Four controllers in the grid city'],
+      ['camera-start-light.webp', 'Drawing the counting line'],
+      ['camera-finished-dark.webp', 'The finished vehicle count'],
+      ['battle-from-video-dark.webp', 'The city running on traffic from the video'],
+      ['predict-majestic-light.webp', 'Queues forecast one minute ahead, Majestic'],
+      ['train-dark.webp', 'Training a new AI'],
+      ['play-start.webp', 'Can you beat the AI?'],
+      ['play-mgroad-light.webp', 'Playing every junction at once'],
+      ['play-mgroad-light-result.webp', 'You against the AI, MG Road'],
+      ['play-goraguntepalya-dark.webp', 'Playing one junction'],
+      ['play-goraguntepalya-dark-result.webp', 'You against the AI, Goraguntepalya'],
+      ['phone-battle-mgroad.webp', 'Controllers compared on a phone'],
+      ['phone-predict-goraguntepalya.webp', 'The forecast on a phone'],
     ],
   },
   home: {
@@ -272,7 +285,7 @@ function openGallery(name, start) {
     const b = document.createElement('button'), img = new Image();
     b.type = 'button';
     b.setAttribute('aria-label', title);
-    img.src = gallery.folder + file; img.alt = '';
+    img.loading = 'lazy'; img.src = gallery.folder + file; img.alt = '';
     b.append(img);
     b.addEventListener('click', () => show(n));
     return b;
