@@ -61,6 +61,17 @@ const GALLERIES = {
       ['corridor-pressure.webp', 'Queue pressure by approach'],
     ],
   },
+  home: {
+    folder: 'assets/photos/home-guardian/',
+    items: [
+      ['live-camera.webp', 'Live camera, shown with a demo scene'],
+      ['dashboard-dark.webp', 'Dashboard'],
+      ['recent-visits.webp', 'Recent visits'],
+      ['alerts.webp', 'Alerts sent by text message'],
+      ['dashboard-light.webp', 'Light theme'],
+      ['phone.webp', 'On a small screen'],
+    ],
+  },
   awards: {
     folder: 'assets/awards/',
     items: [

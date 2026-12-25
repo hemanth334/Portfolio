@@ -81,7 +81,7 @@
       <div>
         <h2>From research paper to working product</h2>
         <p class="lead">My security robot dog knows familiar faces, spots intruders and sends an alert in under a second. The research behind it is published by IEEE.</p>
-        <p>I've also built traffic lights that adjust before queues form, a booking app for patients and doctors, and a home security camera that recognises threats.</p>
+        <p>I've also built traffic lights that adjust before queues form, a booking app for patients and doctors, and a home security camera that knows family from strangers.</p>
         <p>I like owning a problem from start to finish: the interface, the API, the model and the testing. I also enjoy passing it on, and have mentored more than 50 students at my university's Makerspace.</p>
         <dl class="facts">
           <div><dt>Looking for</dt><dd>Full-stack, web and AI engineering roles</dd></div>
@@ -148,7 +148,7 @@
         <button type="button" role="tab" id="tab-humanoid" aria-controls="project-humanoid" aria-selected="false" tabindex="-1">Humanoid</button>
         <button type="button" role="tab" id="tab-traffic" aria-controls="project-traffic" aria-selected="false" tabindex="-1">Traffic lights</button>
         <button type="button" role="tab" id="tab-calendar" aria-controls="project-calendar" aria-selected="false" tabindex="-1">CareToken</button>
-        <button type="button" role="tab" id="tab-home" aria-controls="project-home" aria-selected="false" tabindex="-1">Home security</button>
+        <button type="button" role="tab" id="tab-home" aria-controls="project-home" aria-selected="false" tabindex="-1">Home Guardian</button>
       </div>
       <article class="project" id="project-dog" role="tabpanel" aria-labelledby="tab-dog">
         <div class="model sky"><canvas data-scene="dog" role="img" aria-label="3D model of a white robot dog trotting on the spot"></canvas></div>
@@ -230,13 +230,19 @@
         <div class="model mint"><canvas data-scene="home" role="img" aria-label="3D model of a small house with a security camera sweeping its garden"></canvas></div>
         <div class="say">
           <h3>A home that notices strangers</h3>
-          <p>A camera system that spots intruders in real time. It reached 95% accuracy across varying lighting conditions.</p>
+          <p>Home Guardian watches the door, tells family from strangers in real time and texts you when it sees a face it doesn't know. It reached 95% accuracy across varying lighting conditions.</p>
           <p class="tools">OpenCV, web dashboard</p>
+          <div class="shots">
+            <button type="button" data-gallery="home" data-index="0" aria-label="Live camera screenshot"><img src="assets/photos/home-guardian/live-camera-small.webp" width="420" height="315" loading="lazy" alt=""></button>
+            <button type="button" data-gallery="home" data-index="1" aria-label="Dashboard screenshot"><img src="assets/photos/home-guardian/dashboard-dark-small.webp" width="420" height="315" loading="lazy" alt=""></button>
+            <button type="button" data-gallery="home" data-index="2" aria-label="Recent visits screenshot"><img src="assets/photos/home-guardian/recent-visits-small.webp" width="420" height="315" loading="lazy" alt=""></button>
+          </div>
+          <button class="textlink" type="button" data-gallery="home">See 6 screenshots</button>
         </div>
         <ol class="steps">
           <li><b>Watches</b> the live camera feed</li>
-          <li><b>Spots</b> an intruder in the picture</li>
-          <li><b>Shows</b> the event on a web dashboard</li>
+          <li><b>Recognises</b> the people it knows</li>
+          <li><b>Texts</b> you when a stranger appears</li>
         </ol>
       </article>
     </section>
