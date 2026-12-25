@@ -19,6 +19,10 @@
   <link rel="prefetch" href="version-2/styles.css">
   <link rel="prefetch" href="version-2/main.js">
   <link rel="stylesheet" href="version-2/welcome.css">
+  <!-- A new visit starts with the "Meet my robot" button. Going back from the portfolio skips it. -->
+  <script>
+    if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward') document.documentElement.classList.add('gate');
+  </script>
   <script src="version-2/scenes.js" defer></script>
   <script src="version-2/welcome.js" defer></script>
 </head>
@@ -28,10 +32,12 @@
     <button class="robot" id="robot" type="button" aria-label="Let the robot welcome you out loud"><canvas data-scene="welcome" aria-hidden="true"></canvas></button>
     <button class="bubble" id="speak" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>
-      <span><span id="words" aria-live="polite">Tap me, I can talk</span><small>Tap for sound</small></span>
+      <span id="words" aria-live="polite">Tap me, I can talk</span>
     </button>
     <div class="intro">
       <p>I'm Hemanth, a full-stack and AI engineer in Bengaluru. Come in and see what I've built, or say hello first.</p>
+      <button class="enter start" id="start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>Meet my robot</button>
+      <a class="stay skip" id="skip" href="version-2/">Skip to my portfolio</a>
       <div class="bar" id="bar" role="progressbar" aria-label="Opening portfolio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <span>Opening portfolio</span><b id="percent">0%</b>
         <i></i>

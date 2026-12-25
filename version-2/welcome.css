@@ -23,8 +23,13 @@ canvas.ready { opacity: 1; transform: none; }
 .stay { display: block; min-height: 44px; margin: 14px 0 -10px; padding: 8px 2px; border: 0; background: none; color: #fff; font: 500 16px "Red Hat Text", sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; visibility: hidden; }
 .loading .stay { visibility: visible; }
 .stay:hover { text-decoration-thickness: 2px; }
-.bubble small { display: none; font: 500 14px/1.4 "Red Hat Text", sans-serif; color: #4a5270; }
-.silent .bubble small { display: block; }
+/* A new visit: one tap starts the robot, because browsers only allow sound after a tap */
+.start, .skip { display: none; }
+.start { gap: 12px; border: 0; cursor: pointer; }
+.start svg { width: 26px; height: 26px; fill: none; stroke: #2b4bd4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gate .start { display: inline-flex; }
+.gate .skip { display: table; line-height: 28px; visibility: visible; }
+.gate #enter, .gate #stay { display: none; }
 .enter:active { transform: translateY(7px); box-shadow: 0 1px 0 #0f1f63; }
 nav { position: relative; justify-self: end; display: grid; gap: 4px; }
 nav a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 18px 8px 14px; border-radius: 14px; color: #fff; font-weight: 600; font-size: 19px; text-decoration: none; transition: background .15s, color .15s; }
@@ -40,7 +45,8 @@ nav svg { width: 24px; height: 24px; flex: none; }
   .bubble { position: relative; right: auto; top: auto; justify-self: center; max-width: 100%; min-height: 70px; border-radius: 22px; font-size: 16px; }
   .intro { max-width: none; margin-top: 18px; }
   .intro p { margin-bottom: 16px; font-size: 17px; }
-  .enter { display: flex; justify-content: center; }
+  .enter, .gate .start { display: flex; justify-content: center; width: 100%; }
+  .start { display: none; }
   .stay { margin: 12px auto -14px; }
   .bar { margin-bottom: 16px; }
   nav { justify-self: stretch; grid-template-columns: 1fr 1fr; margin-top: 24px; }

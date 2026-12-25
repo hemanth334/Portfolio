@@ -28,8 +28,8 @@ if (world) {
 }
 
 /* ───────── The robot's welcome ─────────
-   On every visit it introduces Hemanth by itself while the bar fills, then the portfolio opens.
-   Browsers block sound until the visitor taps, so the words always show and a tap turns the voice on.
+   A tap on "Meet my robot" starts it: browsers only allow sound after a tap. It then introduces
+   Hemanth out loud while the bar fills, and the portfolio opens.
    Edit the lines here. A second text is what the voice says, when it should differ from the bubble:
    voices run "AI" together until it sounds like "I". */
 const LINES = [
@@ -42,19 +42,15 @@ const words = document.getElementById('words'), invite = words.textContent;
 const enter = document.getElementById('enter'), bar = document.getElementById('bar'), percent = document.getElementById('percent');
 const model = world && world.stages.welcome.model;
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-// Some browsers load their voices late, so the first line waits a moment for them
-const voicesReady = new Promise(done => {
-  if (!canSpeak || speechSynthesis.getVoices().length) return done();
-  speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
-  setTimeout(done, 1000);
-});
+if (canSpeak) speechSynthesis.getVoices();   // asks the browser to load its voices early
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const readingTime = line => 700 + line.length * 60;
-let turn = 0, opening = false, muted = !canSpeak, heard = false;
+let turn = 0, opening = false, muted = !canSpeak;
 
 // Lets the portfolio know the visitor came through here. A shared link to a section, such as #work, still ends there.
 const givePass = () => { try { sessionStorage.setItem('pass', 'yes'); } catch (e) { /* storage is off: the portfolio opens anyway */ } };
-enter.href += location.search + location.hash;
+const start = document.getElementById('start'), skip = document.getElementById('skip');
+for (const link of [enter, skip]) link.href += location.search + location.hash;
 
 /* The bar runs toward `goal` over `over` milliseconds */
 let fill = 0, from = 0, goal = 0, since = 0, over = 1, frame = 0;
@@ -70,11 +66,11 @@ function fillTo(share, ms) { from = fill; goal = share; since = performance.now(
 /* Stops talking and loading. The page then waits for the button. */
 function hush() {
   turn++;
-  opening = heard = false;
+  opening = false;
   cancelAnimationFrame(frame);
-  if (canSpeak) speechSynthesis.cancel();
+  if (canSpeak && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
   if (model) model.talk(false);
-  root.classList.remove('loading', 'silent');
+  root.classList.remove('loading');
   words.textContent = invite;
 }
 /* A boy's voice: an Indian English one first, then any other English one. Browsers don't label voices
@@ -106,7 +102,6 @@ function say([line, spoken = line], mine) {
     const readOnly = () => {
       if (ended || mine !== turn) return;
       muted = true;
-      if (canSpeak) root.classList.add('silent');
       clearTimeout(limit);
       limit = setTimeout(finish, Math.max(0, reading - (performance.now() - began)));
     };
@@ -115,11 +110,11 @@ function say([line, spoken = line], mine) {
     const u = new SpeechSynthesisUtterance(spoken), { voice, pitch } = pickVoice();
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-IN';
     u.pitch = pitch; u.rate = 1.12;
-    u.onstart = () => { heard = true; clearTimeout(check); fillTo(goal, reading * (spoken === line ? 1.4 : 1.6)); };   // speaking takes longer than reading
+    u.onstart = () => { clearTimeout(check); fillTo(goal, reading * (spoken === line ? 1.4 : 1.6)); };   // speaking takes longer than reading
     // A device with no voice reports the end at once, so that counts as silence
     u.onend = () => { if (performance.now() - began < reading * .3) readOnly(); else finish(); };
     u.onerror = () => { clearTimeout(check); readOnly(); };
-    check = setTimeout(() => { if (mine === turn) { readOnly(); speechSynthesis.cancel(); } }, 1200);   // some browsers block sound without saying so
+    check = setTimeout(() => { if (mine === turn) { readOnly(); speechSynthesis.cancel(); } }, 3000);   // a voice that never starts
     speechSynthesis.speak(u);
   });
 }
@@ -134,7 +129,6 @@ async function welcome(open) {
     frame = requestAnimationFrame(drawBar);
   }
   if (model && !calm.matches) { model.jump(); model.greet(5); }
-  if (!muted) { await voicesReady; if (mine !== turn) return; }
   const total = LINES.reduce((sum, [line]) => sum + readingTime(line), 0);
   let read = 0;
   for (const line of LINES) {
@@ -151,25 +145,23 @@ async function welcome(open) {
   location.href = enter.href;
 }
 
-/* A tap plays the welcome out loud. Tapping again while it talks stops it. */
-for (const id of ['robot', 'speak']) document.getElementById(id).addEventListener('click', () => {
-  if (words.textContent !== invite && (heard || !canSpeak)) return hush();
-  const open = opening;
+/* The first tap starts the introduction. After that, tapping the robot makes it talk, or stops it. */
+function begin() {
+  root.classList.remove('gate');
   muted = !canSpeak;
-  welcome(open);
+  welcome(true);
+}
+start.addEventListener('click', () => { begin(); enter.focus({ preventScroll: true }); });
+for (const id of ['robot', 'speak']) document.getElementById(id).addEventListener('click', () => {
+  if (root.classList.contains('gate')) return begin();
+  if (words.textContent !== invite) return hush();
+  muted = !canSpeak;
+  welcome(false);
 });
-enter.addEventListener('click', givePass);
+for (const link of [enter, skip]) link.addEventListener('click', givePass);
 document.getElementById('stay').addEventListener('click', () => { hush(); enter.focus({ preventScroll: true }); });
 // Someone using the contact links, or another tab, shouldn't be moved on
 const links = document.querySelector('nav');
 for (const type of ['click', 'focusin']) links.addEventListener(type, () => { if (opening) hush(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && opening) hush(); });
 addEventListener('pagehide', hush);
-
-/* Plays by itself on every visit. Going back from the portfolio, the page waits for the button. */
-const arrival = performance.getEntriesByType('navigation')[0];
-if (!arrival || arrival.type !== 'back_forward') {
-  const begin = () => setTimeout(() => { if (!document.hidden && turn === 0) welcome(true); }, 700);
-  if (!document.hidden) begin();
-  else document.addEventListener('visibilitychange', begin, { once: true });
-}
