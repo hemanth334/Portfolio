@@ -14,6 +14,17 @@ canvas.ready { opacity: 1; transform: none; }
 .intro p { margin: 0 0 22px; font-weight: 500; }
 .enter { display: inline-flex; align-items: center; min-height: 60px; padding: 14px 30px 16px; border-radius: 18px; background: #fff; color: #14151b; font: 700 21px "Red Hat Display", sans-serif; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; box-shadow: 0 8px 0 #0f1f63, 0 18px 24px -4px rgb(6 14 60 / .5); transition: transform .1s, box-shadow .1s; }
 .enter:hover { transform: translateY(3px); box-shadow: 0 5px 0 #0f1f63, 0 12px 18px -4px rgb(6 14 60 / .5); }
+/* Fills while the robot introduces Hemanth, then the portfolio opens. The button works at any time. */
+.bar { display: none; grid-template-columns: 1fr auto; gap: 8px 16px; width: 100%; margin-bottom: 22px; font-weight: 600; font-size: 16px; line-height: 1.3; }
+.loading .bar { display: grid; }
+.bar b { font: 700 18px/1.2 "Red Hat Display", sans-serif; font-variant-numeric: tabular-nums; }
+.bar i { grid-column: 1 / -1; height: 14px; border-radius: 7px; background: #14266b; overflow: hidden; }
+.bar i::before { content: ""; display: block; height: 100%; border-radius: 7px; background: #8fd8ff; transform: translateX(calc((var(--fill, 0) - 1) * 100%)); }
+.stay { display: block; min-height: 44px; margin: 14px 0 -10px; padding: 8px 2px; border: 0; background: none; color: #fff; font: 500 16px "Red Hat Text", sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; visibility: hidden; }
+.loading .stay { visibility: visible; }
+.stay:hover { text-decoration-thickness: 2px; }
+.bubble small { display: none; font: 500 14px/1.4 "Red Hat Text", sans-serif; color: #4a5270; }
+.silent .bubble small { display: block; }
 .enter:active { transform: translateY(7px); box-shadow: 0 1px 0 #0f1f63; }
 nav { position: relative; justify-self: end; display: grid; gap: 4px; }
 nav a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 18px 8px 14px; border-radius: 14px; color: #fff; font-weight: 600; font-size: 19px; text-decoration: none; transition: background .15s, color .15s; }
@@ -26,10 +37,12 @@ nav svg { width: 24px; height: 24px; flex: none; }
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(230px, 1fr) auto auto auto; align-items: stretch; gap: 0; padding-bottom: 22px; }
   h1 { position: static; margin-top: 26px; font-size: 22vw; }
   .robot { position: relative; left: auto; bottom: auto; width: 100%; height: auto; min-height: 250px; margin-top: -7vw; transform: none; }
-  .bubble { position: relative; right: auto; top: auto; justify-self: center; max-width: 100%; border-radius: 22px; }
+  .bubble { position: relative; right: auto; top: auto; justify-self: center; max-width: 100%; min-height: 70px; border-radius: 22px; font-size: 16px; }
   .intro { max-width: none; margin-top: 18px; }
   .intro p { margin-bottom: 16px; font-size: 17px; }
   .enter { display: flex; justify-content: center; }
+  .stay { margin: 12px auto -14px; }
+  .bar { margin-bottom: 16px; }
   nav { justify-self: stretch; grid-template-columns: 1fr 1fr; margin-top: 24px; }
   nav a { padding-inline: 8px; }
 }

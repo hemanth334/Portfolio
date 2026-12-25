@@ -3,12 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Every new visit starts at the welcome page, which leaves a pass when it opens this one.
+       Reloading, going back and search engines stay here. Without storage it stays too, so it can't loop. -->
+  <script>
+    try {
+      const nav = performance.getEntriesByType('navigation')[0];
+      const pass = sessionStorage.getItem('pass');
+      sessionStorage.setItem('pass', '');
+      if (!pass && nav && nav.type === 'navigate' && !document.referrer.startsWith(location.origin + '/')
+        && !/bot|crawl|spider/i.test(navigator.userAgent)) location.replace('../' + location.search + location.hash);
+    } catch (e) { /* storage is blocked */ }
+  </script>
   <title>Hemanth G, software engineer</title>
   <meta name="description" content="Hemanth G is a full-stack and AI engineer in Bengaluru, open to software roles and new connections.">
   <meta property="og:title" content="Hemanth G, software engineer">
   <meta property="og:description" content="Full-stack and AI engineer in Bengaluru, open to software roles and new connections.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://hemanth334.github.io/Portfolio/version-2/">
+  <meta property="og:url" content="https://hemanth334.github.io/Portfolio/">
   <meta property="og:image" content="https://hemanth334.github.io/Portfolio/version-2/assets/share.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#e8edf5">

@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Welcome, I'm Hemanth G</title>
-  <!-- Links to a section, such as /Portfolio/#work, go straight to the portfolio -->
-  <script>if (location.hash.length > 1) location.replace('version-2/' + location.search + location.hash);</script>
   <meta name="description" content="Hemanth G is a full-stack and AI engineer in Bengaluru, open to software roles and new connections.">
   <meta property="og:title" content="Hemanth G, software engineer">
   <meta property="og:description" content="Full-stack and AI engineer in Bengaluru, open to software roles and new connections.">
@@ -30,11 +28,16 @@
     <button class="robot" id="robot" type="button" aria-label="Let the robot welcome you out loud"><canvas data-scene="welcome" aria-hidden="true"></canvas></button>
     <button class="bubble" id="speak" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>
-      <span id="words" aria-live="polite">Tap me, I can talk</span>
+      <span><span id="words" aria-live="polite">Tap me, I can talk</span><small>Tap for sound</small></span>
     </button>
     <div class="intro">
       <p>I'm Hemanth, a full-stack and AI engineer in Bengaluru. Come in and see what I've built, or say hello first.</p>
-      <a class="enter" href="version-2/">Enter my portfolio</a>
+      <div class="bar" id="bar" role="progressbar" aria-label="Opening portfolio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span>Opening portfolio</span><b id="percent">0%</b>
+        <i></i>
+      </div>
+      <a class="enter" id="enter" href="version-2/">Enter my portfolio</a>
+      <button class="stay" id="stay" type="button">Stay on this page</button>
     </div>
     <nav aria-label="Connect with Hemanth">
       <a href="https://linkedin.com/in/hemanth-g-782881256" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.500 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.800 8.700h3.500V21H2.800zM8.700 8.700H12v1.700c.6-1 1.800-2 3.700-2 3.700 0 4.500 2.400 4.500 5.600v7h-3.500v-6.300c0-1.500 0-3.300-2-3.300s-2.400 1.600-2.400 3.200V21H8.700z"/></svg>LinkedIn</a>
