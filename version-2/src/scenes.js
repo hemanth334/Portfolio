@@ -205,7 +205,8 @@ function buildDog() {
       for (const { hip, knee, phase } of legs) {
         const a = (t * 1.05 + phase) * Math.PI * 2;
         hip.rotation.x = .5 + Math.sin(a) * .3;
-        knee.rotation.x = -.98 - Math.max(0, Math.cos(a)) * .55;
+        // Lift each foot as it swings forward (hip angle falling), so the dog walks forward
+        knee.rotation.x = -.98 - Math.max(0, -Math.cos(a)) * .55;
       }
       body.position.y = .87 + Math.sin(t * 1.05 * Math.PI * 4) * .018;
       body.rotation.z = Math.sin(t * 1.05 * Math.PI * 2) * .02;
