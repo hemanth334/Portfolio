@@ -145,18 +145,26 @@ canvas.ready { opacity: 1; }
 .enter .say { animation: arrive .5s cubic-bezier(.2, .8, .3, 1); }
 @keyframes open { from { clip-path: inset(12% 16% round 60px); } to { clip-path: inset(0 round 36px); } }
 @keyframes arrive { from { opacity: 0; transform: translateX(16px); } }
-/* The three steps, with a signal running through them */
-.steps { --run: 5s; position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 28px; padding-top: 34px; }
-.steps::before { content: ""; position: absolute; top: 10px; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--line); }
-.steps::after { content: ""; position: absolute; top: 10px; left: 0; width: 90px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--link)); animation: signal var(--run) linear infinite; }
-.steps li { position: relative; color: var(--soft); }
-.steps li::before { content: ""; position: absolute; z-index: 1; top: -33px; left: 0; width: 19px; height: 19px; border-radius: 50%; border: 3px solid var(--link); background: var(--bg); animation: node var(--run) linear infinite; }
-.steps li:nth-child(2)::before { animation-delay: calc(var(--run) * .32); }
-.steps li:nth-child(3)::before { animation-delay: calc(var(--run) * .64); }
+/* The three steps. A small robot walks the line and stops at each one, which lights up.
+   --x and --y are where it stops; phones set their own, further down. */
+.steps { --run: 9s; --size: 44px; --drop: 13px; --step: calc((100% + 28px) / 3); --x1: -10px; --x2: calc(var(--step) - 10px); --x3: calc(var(--step) * 2 - 10px); --x4: calc(100% - 44px); --y1: 0px; --y2: 0px; --y3: 0px; --y4: 0px;
+  position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 28px; padding-top: 80px; }
+.steps::before { content: ""; position: absolute; top: 56px; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--line); }
+.steps::after { content: ""; position: absolute; z-index: 2; top: var(--y1); left: var(--x1); width: var(--size); height: var(--size); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 10V5' stroke='%232748d8' stroke-width='3'/%3E%3Ccircle cx='24' cy='4' r='3.5' fill='%232748d8'/%3E%3Crect x='13' y='39' width='8' height='8' rx='3' fill='%236f8bff'/%3E%3Crect x='27' y='39' width='8' height='8' rx='3' fill='%236f8bff'/%3E%3Crect x='1' y='19' width='8' height='14' rx='4' fill='%232748d8'/%3E%3Crect x='39' y='19' width='8' height='14' rx='4' fill='%232748d8'/%3E%3Crect x='5' y='10' width='38' height='31' rx='12' fill='%23fff' stroke='%23b9c3dc' stroke-width='1.5'/%3E%3Crect x='10' y='17' width='28' height='17' rx='7' fill='%2314151b'/%3E%3Crect x='16' y='21' width='5' height='9' rx='2.5' fill='%237fd4ff'/%3E%3Crect x='27' y='21' width='5' height='9' rx='2.5' fill='%237fd4ff'/%3E%3C/svg%3E") center / contain no-repeat; transform-origin: 50% 100%; pointer-events: none; animation: walk var(--run) ease-in-out infinite, waddle var(--run) linear infinite; }
+.steps li { position: relative; color: var(--soft); animation: read var(--run) linear infinite; }
+.steps li::before { content: ""; position: absolute; z-index: 1; top: -35px; left: 0; width: 19px; height: 19px; border-radius: 50%; border: 3px solid var(--link); background: var(--bg); animation: node var(--run) linear infinite; }
+.steps li:nth-child(2), .steps li:nth-child(2)::before { animation-delay: calc(var(--run) * .34); }
+.steps li:nth-child(3), .steps li:nth-child(3)::before { animation-delay: calc(var(--run) * .68); }
 .steps b { display: block; color: var(--ink); font: 700 20px/1.3 "Red Hat Display", sans-serif; }
-@keyframes signal { from { left: -90px; opacity: 0; } 4%, 90% { opacity: 1; } to { left: calc(100% - 90px); opacity: 0; } }
-@keyframes signal-down { from { top: -20px; opacity: 0; } 6%, 86% { opacity: 1; } to { top: calc(100% - 80px); opacity: 0; } }
-@keyframes node { 0%, 24%, 100% { background: var(--bg); box-shadow: none; } 3%, 12% { background: var(--link); box-shadow: 0 0 0 7px color-mix(in srgb, var(--link) 22%, transparent); } }
+@keyframes walk {
+  0% { left: var(--x1); top: var(--y1); opacity: 0; } 3%, 20% { left: var(--x1); top: var(--y1); opacity: 1; }
+  34%, 54% { left: var(--x2); top: var(--y2); } 68%, 88% { left: var(--x3); top: var(--y3); opacity: 1; }
+  97%, 100% { left: var(--x4); top: var(--y4); opacity: 0; }
+}
+/* It steps down onto the line to walk, and hops up onto each circle */
+@keyframes waddle { 0%, 20%, 34%, 54%, 68%, 88% { transform: none; } 23%, 27%, 31%, 57%, 61%, 65%, 91%, 95% { transform: translateY(var(--drop)) rotate(-6deg); } 25%, 29%, 59%, 63%, 93%, 100% { transform: translateY(calc(var(--drop) - 3px)) rotate(6deg); } }
+@keyframes node { 0%, 24%, 100% { background: var(--bg); box-shadow: none; } 3%, 20% { background: var(--link); box-shadow: 0 0 0 7px color-mix(in srgb, var(--link) 22%, transparent); } }
+@keyframes read { 0%, 24%, 100% { color: var(--soft); } 3%, 20% { color: var(--ink); } }
 .work article p { margin-top: 12px; max-width: 58ch; }
 .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .shots button { position: relative; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--quiet); }
@@ -278,10 +286,10 @@ dialog :focus-visible { outline-color: #93adff; }
   .model { border-radius: 26px; }
   .picker { gap: 16px 9px; }
   .picker button { min-height: 52px; padding: 11px 17px 13px; border-radius: 14px; font-size: 17px; }
-  .steps { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0 0 0 38px; }
-  .steps::before { top: 8px; bottom: 30px; left: 8px; right: auto; width: 3px; height: auto; }
-  .steps::after { top: 0; left: 8px; width: 3px; height: 60px; background: linear-gradient(transparent, var(--link)); animation-name: signal-down; }
-  .steps li::before { top: 3px; left: -38px; }
+  /* Equal rows, so the robot can find each step on its way down */
+  .steps { --size: 36px; --drop: 2px; --step: calc((100% + 18px) / 3); --x1: 0px; --x2: 0px; --x3: 0px; --x4: 0px; --y1: -7px; --y2: calc(var(--step) - 7px); --y3: calc(var(--step) * 2 - 7px); --y4: calc(100% - 30px); grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 18px; padding: 0 0 0 50px; }
+  .steps::before { top: 8px; bottom: 0; left: 16px; right: auto; width: 3px; height: auto; }
+  .steps li::before { top: 3px; left: -45px; }
   .frame { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; padding-inline: 16px; }
   .frame img, .frame video { grid-column: 1 / -1; }
   .frame .icon { grid-row: 2; }
