@@ -91,8 +91,8 @@
       </div>
       <div>
         <h2>From research paper to working product</h2>
-        <p class="lead">My security robot dog knows familiar faces, spots intruders and sends an alert in under a second. The research behind it is published by IEEE.</p>
-        <p>I've also built traffic lights that adjust before queues form, a booking app for patients and doctors, and a home security camera that knows family from strangers.</p>
+        <p class="lead">I worked on a security robot dog that knows familiar faces and warns about strangers. The research behind it is published by IEEE.</p>
+        <p>I've also created a traffic simulator where AI learns to run the signals, a booking app for patients and doctors, and a home security camera that knows family from strangers.</p>
         <p>I like owning a problem from start to finish: the interface, the API, the model and the testing. I also enjoy passing it on, and have mentored more than 25 students at my university's Makerspace.</p>
         <dl class="facts">
           <div><dt>Looking for</dt><dd>Full-stack, web and AI engineering roles</dd></div>
@@ -111,7 +111,7 @@
             <h3>Student Intern, Robotics and Computer Vision</h3>
             <p class="where">Makerspace (Innovation Ecosystem), Presidency University, Bengaluru</p>
             <ul class="did">
-              <li><b>RoboDog.</b> Co-developed a real-time vision pipeline in Python with InsightFace, FAISS, YOLOv8 and OpenCV. It detects intruders, sends an SMS alert through Twilio and sets off a warning on the spot.</li>
+              <li><b>RoboDog.</b> Developed face recognition in Python with InsightFace, FAISS, YOLOv8 and OpenCV, and worked on the robot's balancing. It spots unknown people, sounds a warning and is set up to send SMS alerts through Twilio.</li>
               <li><b>Humanoid robot.</b> Made precision parts in PLA and ABS on a Creator Pro 2 and an industrial 3D printer, and solved fitting problems across a large multi-part body.</li>
               <li><b>Wall-E.</b> Helped prototype and assemble the robot.</li>
               <li><b>Makerspace.</b> Mentored more than 25 students and helped them with hardware prototyping, 3D printing and electronics.</li>
@@ -165,8 +165,8 @@
         <div class="model sky"><canvas data-scene="dog" role="img" aria-label="3D model of a white robot dog trotting on the spot"></canvas></div>
         <div class="say">
           <h3>A robot dog that knows who belongs</h3>
-          <p>RoboDog patrols on four legs and tells familiar faces from strangers. I built its balance control, co-developed the vision pipeline and helped cut its alerts from about 10 seconds to under one. The paper on it is published by IEEE.</p>
-          <p class="tools">Python, PyTorch, OpenCV, YOLOv8, InsightFace, FAISS, Raspberry&nbsp;Pi</p>
+          <p>RoboDog is a four-legged robot that tells familiar faces from strangers. In a team project, I worked on its face recognition and balancing, and co-authored the paper published by IEEE. In 2026 I directed an AI-assisted second version of its vision software, with photo-trick checks, a live dashboard and phone alerts.</p>
+          <p class="tools">Python, OpenCV, YOLOv8, InsightFace, FAISS, ONNX Runtime, SQLite, Raspberry&nbsp;Pi</p>
           <div class="shots">
             <button type="button" data-gallery="dog" data-index="0" aria-label="Photo of RoboDog standing"><img src="assets/photos/dog/standing-small.webp" width="420" height="315" loading="lazy" alt=""></button>
             <button type="button" data-gallery="dog" data-index="1" class="film" aria-label="Video of RoboDog moving"><img src="assets/photos/dog/moving-small.webp" width="420" height="315" loading="lazy" alt=""></button>
@@ -178,7 +178,7 @@
         <ol class="steps">
           <li><b>Sees</b> a face through its camera</li>
           <li><b>Decides</b> whether it knows that person</li>
-          <li><b>Warns</b> by text message and on the spot</li>
+          <li><b>Warns</b> on the dashboard and by phone</li>
         </ol>
       </article>
       <article class="project" id="project-humanoid" role="tabpanel" aria-labelledby="tab-humanoid" hidden>
@@ -203,9 +203,9 @@
       <article class="project" id="project-traffic" role="tabpanel" aria-labelledby="tab-traffic" hidden>
         <div class="model amber"><canvas data-scene="traffic" role="img" aria-label="3D model of a road with a traffic signal and two cars waiting for green"></canvas></div>
         <div class="say">
-          <h3>Traffic lights that think ahead</h3>
-          <p>Smart Traffic forecasts queues and lets AI set the signals. I trained its reinforcement learning controller from scratch. In simulations on three real Bengaluru road layouts, it cut the average wait by 31 to 32% against tuned fixed timers. I also co-wrote a research paper on it.</p>
-          <p class="tools">Python, NumPy, reinforcement learning, ONNX</p>
+          <h3>Traffic lights that learn</h3>
+          <p>Smart Traffic is a simulator where an AI learns to control the signals. On three real Bengaluru road layouts, it cut the average simulated wait by 31 to 32% against tuned fixed timers, over 160 traffic patterns in each place. I designed and directed it with an AI coding assistant, and co-wrote a research paper on the topic.</p>
+          <p class="tools">Python, NumPy, Numba, FastAPI, JavaScript, ONNX Runtime</p>
           <div class="shots">
             <button type="button" data-gallery="traffic" data-index="0" aria-label="Controllers compared screenshot"><img src="assets/photos/traffic/battle-small.webp" width="420" height="315" loading="lazy" alt=""></button>
             <button type="button" data-gallery="traffic" data-index="1" aria-label="Vehicle counting screenshot"><img src="assets/photos/traffic/camera-small.webp" width="420" height="315" loading="lazy" alt=""></button>
@@ -216,16 +216,16 @@
         </div>
         <ol class="steps">
           <li><b>Counts</b> vehicles in a video of the road</li>
-          <li><b>Predicts</b> queues up to two minutes ahead</li>
-          <li><b>Adjusts</b> the signal timing first</li>
+          <li><b>Learns</b> which side should go green</li>
+          <li><b>Compares</b> the wait with fixed timers</li>
         </ol>
       </article>
       <article class="project" id="project-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
         <div class="model rose"><canvas data-scene="calendar" role="img" aria-label="3D model of an appointment calendar with one day ticked"></canvas></div>
         <div class="say">
           <h3>Doctor visits without the phone queue</h3>
-          <p>CareToken is a full-stack booking app with secure sign-in. Patients, doctors and the clinic each get their own desk.</p>
-          <p class="tools">React, Node.js, Express, PostgreSQL</p>
+          <p>CareToken lets patients book a doctor or take a token, then follow the queue from home. I built the first version in 2025 and directed an AI-assisted rebuild in 2026, choosing its features, roles and booking flow. It's live online with sample doctors and test payments.</p>
+          <p class="tools">React, Node.js, Express, PostgreSQL, Vercel, Neon</p>
           <div class="shots">
             <button type="button" data-gallery="caretoken" data-index="0" aria-label="Free times screenshot"><img src="assets/photos/caretoken/find-a-time-small.webp" width="420" height="315" loading="lazy" alt=""></button>
             <button type="button" data-gallery="caretoken" data-index="3" aria-label="My appointments screenshot"><img src="assets/photos/caretoken/my-appointments-small.webp" width="420" height="315" loading="lazy" alt=""></button>
@@ -243,8 +243,8 @@
         <div class="model mint"><canvas data-scene="home" role="img" aria-label="3D model of a small house with a security camera sweeping its garden"></canvas></div>
         <div class="say">
           <h3>A home that notices strangers</h3>
-          <p>Home Guardian watches the door, tells family from strangers in real time and texts you when it sees a face it doesn't know.</p>
-          <p class="tools">OpenCV, web dashboard</p>
+          <p>Home Guardian watches a webcam, tells family from strangers and texts you when it sees a face it doesn't know. I wrote the first version in 2024 and directed an AI-assisted rebuild in 2026. Recognition runs on my own laptop, so no photos go to the cloud.</p>
+          <p class="tools">Python, OpenCV, ONNX Runtime, FAISS, Flask, SQLite, Twilio</p>
           <div class="shots">
             <button type="button" data-gallery="home" data-index="0" aria-label="Live camera screenshot"><img src="assets/photos/home-guardian/live-camera-small.webp" width="420" height="315" loading="lazy" alt=""></button>
             <button type="button" data-gallery="home" data-index="1" aria-label="Dashboard screenshot"><img src="assets/photos/home-guardian/dashboard-dark-small.webp" width="420" height="315" loading="lazy" alt=""></button>
@@ -269,13 +269,13 @@
         <h3>Languages</h3>
         <ul><li>Python</li><li>Java</li><li>JavaScript</li><li>C++</li><li>C#</li><li>SQL</li><li>HTML</li><li>CSS</li></ul>
         <h3>AI and vision</h3>
-        <ul><li>Machine Learning</li><li>Reinforcement Learning</li><li>Computer Vision</li><li>Object Detection</li><li>Face Recognition</li><li>OpenCV</li><li>YOLOv8</li><li>InsightFace</li><li>FAISS</li><li>PyTorch</li><li>TensorFlow</li><li>ONNX</li><li>Scikit-learn</li></ul>
+        <ul><li>Machine Learning</li><li>Reinforcement Learning</li><li>Computer Vision</li><li>Object Detection</li><li>Face Recognition</li><li>OpenCV</li><li>YOLOv8</li><li>InsightFace</li><li>FAISS</li><li>PyTorch</li><li>TensorFlow</li><li>ONNX Runtime</li><li>Scikit-learn</li></ul>
         <h3>Data</h3>
         <ul><li>NumPy</li><li>pandas</li><li>SciPy</li><li>Matplotlib</li><li>Seaborn</li><li>Power BI</li><li>Tableau</li></ul>
         <h3>Web and APIs</h3>
-        <ul><li>React</li><li>Node.js</li><li>Express</li><li>.NET Core</li><li>Flask</li><li>REST APIs</li></ul>
+        <ul><li>React</li><li>Node.js</li><li>Express</li><li>.NET Core</li><li>Flask</li><li>FastAPI</li><li>REST APIs</li><li>Twilio</li></ul>
         <h3>Databases and tools</h3>
-        <ul><li>PostgreSQL</li><li>MySQL</li><li>SQL Server</li><li>Git</li><li>GitHub</li><li>Docker</li><li>Linux</li><li>Postman</li><li>GitHub Copilot</li></ul>
+        <ul><li>PostgreSQL</li><li>MySQL</li><li>SQL Server</li><li>SQLite</li><li>Neon</li><li>Git</li><li>GitHub</li><li>Docker</li><li>Vercel</li><li>Linux</li><li>Postman</li><li>GitHub Copilot</li></ul>
         <h3>Robotics</h3>
         <ul><li>ROS</li><li>Raspberry Pi</li><li>Arduino</li></ul>
         <h3>How I work</h3>
