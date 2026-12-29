@@ -217,117 +217,235 @@ function buildDog() {
   };
 }
 
-/* ───────── Traffic junction ───────── */
+// A flat plate with round corners, facing +z
+function slab(w, h, d, r, mat, parent, x, y, z) {
+  const s = new Shape(), a = w / 2 - r, b = h / 2 - r;
+  s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
+  const e = Math.min(.03, d / 3);
+  return mesh(new ExtrudeGeometry(s, { depth: d - e * 2, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 4, curveSegments: 14 }).translate(0, 0, e - d / 2), mat, parent, x, y, z);
+}
+// The same plate showing a picture. draw(ctx, w, h) paints it, and calling the result's paint() again updates it.
+function screen(w, h, r, draw, parent, x, y, z) {
+  const c = document.createElement('canvas'), px = 340; c.width = Math.round(w * px); c.height = Math.round(h * px);
+  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; map.repeat.set(1 / w, 1 / h); map.offset.set(.5, .5);
+  const m = slab(w, h, .012, r, new MeshBasicMaterial({ map, toneMapped: false }), parent, x, y, z); m.castShadow = false;
+  m.paint = (...a) => { draw(c.getContext('2d'), c.width, c.height, ...a); map.needsUpdate = true; };
+  return m;
+}
+const type = (ctx, size, weight = 700) => { ctx.font = `${weight} ${size}px "Red Hat Display", system-ui, sans-serif`; };
+const tick = (mat, parent, s, z) => mesh(new TubeGeometry(new CatmullRomCurve3([[-.5, .02], [-.14, -.34], [.5, .36]].map(p => new Vector3(p[0] * s, p[1] * s, z)), false, 'catmullrom', 0), 28, s * .13, 12), mat, parent);
+// 0 to 1 with a small overshoot, for things that pop up
+const pop = k => { k = clamp(k, 0, 1); return k <= 0 ? .001 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; };
+
+/* ───────── Smart crossroads: the side with the longest queue gets the green ───────── */
 function buildTraffic() {
-  const root = new Group();
-  const kerb = matte('#ffffff'), road = matte('#4a4f5e'), paint = matte('#ffffff'), leaf = matte('#2fae72');
-  box(3.5, .3, 3.5, .14, kerb, root, 0, .15, 0);
-  box(3.52, .1, 1.24, .04, road, root, 0, .275, .5);
-  for (let x = -1.45; x < 1.6; x += .48) { const d = box(.24, .02, .05, .009, paint, root, x, .328, .5); d.castShadow = false; }
-  for (let z = 0; z < 5; z++) { const d = box(.3, .02, .12, .009, paint, root, .2, .329, .04 + z * .23); d.castShadow = false; }
-  // Signal
-  const post = group(root, .85, .3, -.62);
-  disc(.17, .08, joint, post, 0, .04, 0); disc(.055, 1.1, joint, post, 0, .55, 0);
-  box(.6, 1.5, .42, .16, dark, post, 0, 1.72, 0);
-  const lamps = ['#ff3b3b', '#ffb21f', '#1fd07a'].map((color, i) => {
-    const mat = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, roughness: .3 });
-    const m = ball(.165, mat, post, 0, 2.16 - i * .44, .17); m.scale.z = .5; m.castShadow = false;
-    const hood = mesh(new CylinderGeometry(.2, .2, .12, 40, 1, true, Math.PI / 2, Math.PI), joint, post, 0, 2.16 - i * .44, .25); hood.rotation.x = Math.PI / 2; hood.rotation.y = 0;
-    hood.material = joint.clone(); hood.material.side = 2;
-    return mat;
+  const root = new Group(), road = matte('#4a4f5e'), paint = matte('#ffffff'), leaf = matte('#2fae72'), lawn = matte('#dfe6f5'), bark = matte('#9b6a4a');
+  const R = 2.6, STOP = -.84;
+  disc(R, .26, lawn, root, 0, .13, 0);
+  box(R * 1.96, .05, 1.24, .02, road, root, 0, .262, 0); box(1.24, .05, R * 1.96, .02, road, root, 0, .26, 0);
+  // Corners: offices at the back, a park at the front
+  const tower = (x, z, w, h, mat) => {
+    box(w, h, w, .06, mat, root, x, .26 + h / 2, z);
+    for (let y = .24; y < h - .1; y += .26) { const b = box(w * 1.02, .1, w * 1.02, .02, dark, root, x, .26 + y, z); b.castShadow = false; }
+  };
+  tower(1.32, -1.42, .72, 1.1, blue); tower(-1.5, -1.3, .62, .82, shell); tower(-1.02, -1.86, .42, .56, shell);
+  const tree = (x, z, s) => { const t = group(root, x, .26, z); t.scale.setScalar(s); disc(.06, .4, bark, t, 0, .2, 0); ball(.32, leaf, t, 0, .62, 0); ball(.21, leaf, t, .15, .88, .02); };
+  tree(1.25, 1.2, .95); tree(1.75, .95, .65); tree(1.05, 1.75, .6); tree(-1.3, 1.3, .8); tree(-1.75, 1, .55); tree(1.95, -.95, .55);
+
+  const paints = [BLUE, '#ff6b4a', '#ffffff', '#ffc53d', '#8b5cf6', '#1fb6a6'].map(matte), green = matte('#1f9d57'), yellow = matte('#ffc53d');
+  const wheels = (g, xs, w) => { for (const x of xs) { const a = disc(.062, w, joint, g, x, .062, 0); a.rotation.x = Math.PI / 2; } };
+  const MAKE = {
+    car: (g, n) => { box(.46, .13, .25, .05, paints[n % paints.length], g, 0, .13, 0); box(.26, .12, .21, .05, dark, g, -.02, .235, 0); box(.2, .03, .19, .014, paints[n % paints.length], g, -.02, .295, 0); wheels(g, [-.14, .14], .26); return .46; },
+    auto: g => { box(.34, .13, .22, .05, green, g, 0, .13, 0); box(.24, .12, .2, .04, dark, g, -.02, .24, 0); box(.3, .06, .23, .028, yellow, g, -.02, .32, 0); wheels(g, [-.1, .11], .23); return .34; },
+    bus: g => { box(.78, .32, .28, .06, paints[1], g, 0, .24, 0); box(.72, .11, .286, .02, dark, g, .01, .29, 0); wheels(g, [-.24, .24], .29); return .78; },
+  };
+  const MIX = [['car', 'auto', 'bus'], ['auto', 'car', 'car'], ['car', 'car', 'auto'], ['car', 'auto', 'car']], OPEN = [3, 1, 2, 1];
+  // Four approaches. Each is built driving along +x, keeping left as in India, then turned into place.
+  const sides = MIX.map((mix, n) => {
+    const side = group(root, 0, .287, 0); side.rotation.y = -n * Math.PI / 2;
+    for (let z = 0; z < 5; z++) { const d = box(.17, .012, .11, .005, paint, side, -.72 + .02, .002, -.48 + z * .24); d.castShadow = false; }
+    for (let x = -2.35; x < -1; x += .34) { const d = box(.17, .012, .04, .005, paint, side, x, .002, 0); d.castShadow = false; }
+    const lineMat = new MeshStandardMaterial({ color: '#ff3b3b', emissive: '#ff3b3b', emissiveIntensity: .6, roughness: .4 });
+    const line = box(.07, .02, .54, .008, lineMat, side, STOP + .02, .006, -.31); line.castShadow = false;
+    const post = group(side, STOP + .02, 0, -.78); disc(.035, .72, joint, post, 0, .36, 0); box(.2, .54, .2, .07, dark, post, 0, .88, 0);
+    const lamps = ['#ff3b3b', '#ffb21f', '#1fd07a'].map((color, i) => {
+      const mat = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, roughness: .3 });
+      // On both faces, so the colour shows from every angle
+      for (const s of [-1, 1]) { const m = ball(.062, mat, post, s * .085, 1.04 - i * .16, 0); m.castShadow = false; }
+      for (const s of [-1, 1]) { const m = ball(.062, mat, post, 0, 1.04 - i * .16, s * .085); m.castShadow = false; }
+      return { mat, color };
+    });
+    let edge = STOP - .06;
+    const cars = mix.map((kind, i) => {
+      const g = group(side, 0, 0, -.31), len = MAKE[kind](g, n * 3 + i), waiting = i < OPEN[n], c = { g, len, x: 9, v: 0, rest: waiting ? 0 : 1 + i * 1.7 + n * .6, out: !waiting };
+      if (waiting) { c.x = edge - len / 2; edge -= len + .11; }
+      return c;
+    });
+    return { side, lineMat, lamps, cars, waited: 0 };
   });
-  // Trees
-  for (const [x, z, s] of [[-1.2, -.95, 1], [-.35, -1.15, .75], [-1.25, 1.42, .5]]) {
-    const t = group(root, x, .3, z); t.scale.setScalar(s);
-    disc(.06, .4, matte('#9b6a4a'), t, 0, .2, 0); ball(.36, leaf, t, 0, .68, 0); ball(.24, leaf, t, .16, .98, .02);
-  }
-  const car = (paintMat, z, dir) => {
-    const g = group(root, 0, .33, z), b = group(g); g.rotation.y = dir > 0 ? 0 : Math.PI;
-    box(.78, .22, .42, .1, paintMat, b, 0, .19, 0); box(.44, .2, .36, .09, dark, b, -.04, .36, 0); box(.36, .05, .34, .024, paintMat, b, -.04, .455, 0);
-    const wheels = [];
-    for (const x of [-.23, .23]) for (const s of [-1, 1]) { const w = disc(.095, .07, joint, b, x, .095, s * .19); w.rotation.x = Math.PI / 2; wheels.push(w); }
-    return g;
-  };
-  const a = car(blue, .8, 1), b = car(matte('#ff6b4a'), .2, -1), CYCLE = 9;
-  // Drive in, wait at the line on red, leave on green
-  const place = (g, t, dir, stop) => {
-    const k = t % CYCLE;
-    let x = k < 2.2 ? lerp(-1.95, stop, 1 - (1 - k / 2.2) ** 2) : k < 4.6 ? stop : lerp(stop, 1.95, clamp((k - 4.6) / 2, 0, 1) ** 1.8);
-    g.position.x = x * dir;
-    g.scale.setScalar(Math.max(.001, smoothstep(1.85 - Math.abs(x), 0, .4)));
-  };
-  return {
-    root,
-    update(dt, t) {
-      const k = t % CYCLE, on = k < 4.3 ? 0 : k < 7.4 ? 2 : k < 8.4 ? 1 : 0;
-      lamps.forEach((m, i) => { m.emissiveIntensity = damp(m.emissiveIntensity, i === on ? .85 : 0, 14, dt); m.color.set(['#ff3b3b', '#ffb21f', '#1fd07a'][i]).multiplyScalar(i === on ? 1 : .28); });
-      place(a, t, 1, -.42); place(b, t + .25, -1, -.86);
-    },
-  };
-}
+  // The AI: a small robot above the junction that looks at the side it has chosen
+  const bot = group(root, 0, 1.75, 0), F = [.27, .22, .25, 3];
+  mesh(pebble(...F), shell, bot); onFace(F, 0, -.01, .2, .125, .015, dark, bot, 3.2);
+  const eyes = [-1, 1].map(s => onFace(F, s * .08, -.01, .032, .048, .024, glow, bot, 2.4));
+  for (const s of [-1, 1]) { const e = disc(.075, .07, blue, bot, s * .28, 0, 0); e.rotation.z = Math.PI / 2; }
+  disc(.014, .14, joint, bot, 0, .27, 0); ball(.042, blue, bot, 0, .36, 0);
 
-/* ───────── Appointment calendar ───────── */
-function buildCalendar() {
-  const root = new Group(), cal = group(root, 0, 1.36, 0); cal.rotation.x = -.16;
-  const soft = matte('#e4e8f4'), red = matte('#ff5a4f');
-  box(2.5, 2.3, .34, .16, shell, cal);
-  box(2.5, .62, .36, .16, blue, cal, 0, .85, .012);
-  for (const x of [-.7, .7]) { const r = mesh(new TorusGeometry(.15, .042, 16, 40), joint, cal, x, 1.16, 0); r.rotation.y = Math.PI / 2; }
-  const days = [];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
-    if (r === 2 && c === 3) continue;
-    const chosen = r === 1 && c === 2;
-    const d = box(.4, .36, .12, .05, chosen ? blue : soft, cal, -.81 + c * .54, .26 - r * .48, .2);
-    days.push({ d, chosen, delay: (r + c) * .09 });
-    if (chosen) mesh(new TubeGeometry(new CatmullRomCurve3([[-.1, 0], [-.03, -.075], [.11, .085]].map(p => new Vector3(p[0], p[1], .075)), false, 'catmullrom', 0), 24, .026, 14), shell, d);
-  }
-  box(2.1, .16, 1, .075, shell, root, 0, .09, 0);
-  const cross = group(root, 1.5, .62, .62);
-  box(.76, .27, .27, .09, red, cross); box(.27, .76, .27, .09, red, cross);
-  const cap = group(root, -1.5, .4, .66); cap.rotation.z = 1; cap.rotation.y = .4;
-  mesh(new CapsuleGeometry(.17, .3, 14, 32), shell, cap); mesh(new CylinderGeometry(.174, .174, .17, 40), blue, cap, 0, .1, 0); mesh(new SphereGeometry(.174, 40, 20, 0, 7, 0, Math.PI / 2), blue, cap, 0, .165, 0);
+  let on = 0, phase = 'go', since = 0;
+  const waiting = s => s.cars.filter(c => !c.out && c.x < STOP).length;
   return {
     root,
     update(dt, t) {
-      for (const { d, chosen, delay } of days) {
-        const k = Math.max(0, Math.sin((t * .8 - delay) * 2)) ** 6;
-        d.position.z = .2 + k * .06 + (chosen ? .1 : 0); d.scale.setScalar(chosen ? 1.12 + Math.sin(t * 3) * .025 : 1);
+      since += dt;
+      const now = sides[on];
+      if (phase === 'go' && since > 2 && (since > 5 || !waiting(now)) && sides.some(s => s !== now && waiting(s))) { phase = 'slow'; since = 0; }
+      else if (phase === 'slow' && since > .7) { phase = 'clear'; since = 0; }
+      else if (phase === 'clear' && since > .3 && !sides.some(s => s.cars.some(c => !c.out && c.x > STOP && c.x - c.len / 2 < .75))) {
+        // Longest queue first, but a long wait counts too, so no side is forgotten
+        const score = s => s === now ? -1 : waiting(s) + s.waited * .12;
+        on = sides.indexOf(sides.reduce((a, b) => score(b) > score(a) ? b : a)); sides[on].waited = 0; phase = 'go'; since = 0;
       }
-      cross.rotation.y = t * .8; cross.position.y = .62 + Math.sin(t * 1.6) * .07; cap.rotation.x = Math.sin(t) * .15;
+      sides.forEach((s, n) => {
+        const lamp = n !== on || phase === 'clear' ? 0 : phase === 'go' ? 2 : 1;
+        if (n !== on) s.waited += dt;
+        s.lamps.forEach(({ mat, color }, i) => { mat.emissiveIntensity = i === lamp ? .9 : 0; mat.color.set(color).multiplyScalar(i === lamp ? 1 : .25); });
+        s.lineMat.color.set(s.lamps[lamp].color); s.lineMat.emissive.set(s.lamps[lamp].color);
+        const moving = s.cars.filter(c => !c.out).sort((a, b) => b.x - a.x);
+        moving.forEach((c, i) => {
+          let end = 9;
+          if (lamp !== 2 && c.x + c.len / 2 < STOP) end = STOP - .06 - c.len / 2;
+          if (i) end = Math.min(end, moving[i - 1].x - (moving[i - 1].len + c.len) / 2 - .11);
+          c.v = damp(c.v, clamp((end - c.x) * 3.2, 0, 1.35), 5, dt); c.x = Math.min(Math.max(c.x, end), c.x + c.v * dt);
+          if (c.x > R) { c.out = true; c.rest = .8 + Math.random() * 5; }
+        });
+        for (const c of s.cars) {
+          if (c.out && (c.rest -= dt) < 0 && !s.cars.some(o => !o.out && o.x - o.len / 2 < -R + c.len + .2)) { c.out = false; c.x = -R; c.v = 1.2; }
+          c.g.visible = !c.out; c.g.position.x = c.x;
+          c.g.scale.setScalar(Math.max(.01, smoothstep(R - Math.abs(c.x), .02, .42)));
+        }
+      });
+      const want = -on * Math.PI / 2 - Math.PI / 2, turn = ((want - bot.rotation.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      bot.rotation.y += turn * (1 - Math.exp(-6 * dt)); bot.position.y = 1.75 + Math.sin(t * 2) * .045;
+      const shut = t % 3.7 < .13 ? .1 : 1; for (const e of eyes) e.scale.y = shut;
     },
   };
 }
 
-/* ───────── House with a watching camera ───────── */
-function buildHome() {
-  const root = new Group(), wall = matte('#ffffff'), lawn = matte('#7fd3a4'), wood = matte('#ff8a5c'), lit = new MeshStandardMaterial({ color: '#ffe3a1', emissive: '#ffc861', emissiveIntensity: .55, roughness: .4 });
-  box(4, .24, 3.2, .12, lawn, root, 0, .12, 0);
-  const house = group(root, -.75, .24, -.35);
-  box(1.7, 1.2, 1.5, .06, wall, house, 0, .6, 0);
-  const gable = mesh(new CylinderGeometry(.98, .98, 1.46, 3), wall.clone(), house, 0, 1.36, 0); gable.material.flatShading = true; gable.rotation.set(Math.PI / 2, 0, 0); gable.scale.z = .56; gable.rotation.y = Math.PI;
-  for (const s of [-1, 1]) { const slab = box(1.34, .13, 1.8, .05, blue, house, s * .5, 1.55, 0); slab.rotation.z = -s * .7; }
-  box(.4, .74, .08, .04, wood, house, -.36, .38, .76); ball(.035, joint, house, -.23, .38, .82);
-  box(.5, .44, .07, .04, lit, house, .36, .7, .76); box(.52, .035, .1, .01, wall, house, .36, .7, .77); box(.035, .46, .1, .01, wall, house, .36, .7, .77);
-  // Camera on its post
-  const post = group(root, .72, .24, -.55); disc(.05, 1.75, joint, post, 0, .87, 0); disc(.16, .07, joint, post, 0, .035, 0);
-  const cam = group(post, 0, 1.86, 0), tilt = group(cam); tilt.rotation.x = .5;
-  mesh(pebble(.21, .19, .36, 3), shell, tilt); const eye = disc(.15, .1, dark, tilt, 0, 0, .33); eye.rotation.x = Math.PI / 2;
-  const lens = mesh(new CircleGeometry(.07, 32), glow, tilt, 0, 0, .385); lens.castShadow = false;
-  const lamp = new MeshStandardMaterial({ color: '#1fd07a', emissive: '#1fd07a', emissiveIntensity: 1 }); ball(.035, lamp, tilt, .1, .19, .12);
-  const light = new MeshBasicMaterial({ color: '#ffd75e', transparent: true, opacity: .3, depthWrite: false });
-  const beam = mesh(new CylinderGeometry(.09, .62, 2.35, 40, 1, true).translate(0, -1.175, 0), light, tilt, 0, 0, .38); beam.rotation.x = -Math.PI / 2 + .12; beam.castShadow = beam.receiveShadow = false;
-  // The visitor nobody invited
-  const guest = group(root, 1.28, .24, .95); mesh(pebble(.2, .3, .17, 2.6), joint, guest, 0, .3, 0); ball(.17, dark, guest, 0, .72, 0);
-  for (const s of [-1, 1]) ball(.03, glow, guest, s * .06, .74, .155).castShadow = false;
-  const toGuest = Math.atan2(1.28 - .72, .95 + .55);
+/* ───────── CareToken: a phone that counts up to your token ───────── */
+function buildCalendar() {
+  const root = new Group(), red = matte('#ff5a4f'), mint = matte('#1fb574'), MINE = 12;
+  const plate = disc(1.75, .16, shell, root, 0, .08, 0); plate.scale.z = .62;
+  const phone = group(root, -.1, 1.72, 0); phone.rotation.set(-.1, -.12, 0);
+  slab(1.62, 3.02, .2, .26, dark, phone, 0, 0, 0); slab(1.68, 2.9, .13, .26, blue, phone, 0, 0, -.02);
+  const face = screen(1.46, 2.86, .19, (c, w, h, now) => {
+    const done = now >= MINE, mid = w / 2;
+    c.fillStyle = '#f4f7ff'; c.fillRect(0, 0, w, h); c.fillStyle = done ? '#12935a' : BLUE; c.fillRect(0, 0, w, h * .56);
+    c.fillStyle = '#0c0d11'; c.beginPath(); c.roundRect(mid - 62, 22, 124, 30, 15); c.fill();
+    c.textAlign = 'center'; c.fillStyle = '#fff';
+    type(c, 44); c.fillText('CareToken', mid, 126);
+    type(c, 34, 500); c.fillText(done ? 'It\'s your turn' : 'Your token', mid, 208);
+    type(c, 236, 800); c.fillText(MINE, mid, 430);
+    c.fillStyle = '#14151b'; type(c, 32, 500); c.fillText('Now seeing', mid, h * .56 + 66);
+    type(c, 92, 800); c.fillText(now, mid, h * .56 + 160);
+    // One dot for each patient ahead, filled once they've been seen
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(mid + (i - 1.5) * 70, h * .56 + 222, 21, 0, 7); c.fillStyle = i <= now - (MINE - 3) ? (done ? '#12935a' : BLUE) : '#cfd7ea'; c.fill(); }
+    c.fillStyle = done ? '#d5f3e4' : '#e2e9ff'; c.beginPath(); c.roundRect(46, h - 122, w - 92, 78, 39); c.fill();
+    c.fillStyle = done ? '#0c6b40' : '#1a3bbf'; type(c, 34); c.fillText(done ? 'Please go in' : MINE - now + ' ahead of you', mid, h - 71);
+  }, phone, 0, 0, .102);
+  const badge = group(phone, .74, 1.3, .2), coin = disc(.34, .1, mint, badge, 0, 0, 0); coin.rotation.x = Math.PI / 2; tick(shell, badge, .34, .07);
+  // Paper token
+  const slip = group(root, -1.42, 1.05, .5), note = screen(.66, .84, .07, (c, w, h) => {
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff5a4f'; c.fillRect(0, 0, w, 62); c.textAlign = 'center';
+    c.fillStyle = '#fff'; type(c, 34); c.fillText('TOKEN', w / 2, 43); c.fillStyle = '#14151b'; type(c, 128, 800); c.fillText(MINE, w / 2, 190);
+    c.fillStyle = '#c5cde0'; c.fillRect(38, 226, w - 76, 10); c.fillRect(66, 248, w - 132, 10);
+  }, slip, 0, 0, .026); slab(.68, .86, .035, .08, shell, slip, 0, 0, 0);
+  // Stethoscope
+  const st = group(root, 1.32, .16, .3), tube = (pts, r, mat) => mesh(new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 60, r, 12), mat, st);
+  tube([[.02, .1, .5], [.32, .1, .3], [.36, .5, .02], [.14, .95, -.1], [.1, 1.22, -.1]], .042, joint);
+  for (const s of [-1, 1]) { tube([[.1, 1.2, -.1], [.1 + s * .2, 1.42, -.1], [.1 + s * .27, 1.8, -.1], [.1 + s * .12, 2.12, -.04]], .03, joint); ball(.055, dark, st, .1 + s * .1, 2.15, -.03); }
+  disc(.2, .09, joint, st, -.1, .05, .52); disc(.17, .03, shell, st, -.1, .105, .52); ball(.07, red, st, .1, 1.21, -.1);
+
+  let shown = 0, loaded = false;
+  const paint = now => { shown = now; face.paint(now); };
+  note.paint(); document.fonts?.load('800 40px "Red Hat Display"').then(() => { loaded = true; }).catch(() => {});
   return {
     root,
     update(dt, t) {
-      const a = .05 + Math.sin(t * .75) * .75, found = Math.abs(a - toGuest) < .24;
-      cam.rotation.y = a;
-      const c = found ? '#ff3b3b' : '#1fd07a'; lamp.color.set(c); lamp.emissive.set(c);
-      light.color.set(found ? '#ff5a4f' : '#ffd75e'); light.opacity = damp(light.opacity, found ? .5 : .3, 8, dt);
-      guest.position.y = .24 + (found ? Math.abs(Math.sin(t * 14)) * .07 : 0);
+      // 9, 10, 11, then your turn for a little longer
+      const k = (t + 2.2) % 9.4, now = MINE - 3 + Math.min(3, Math.floor(k / 1.9)), turn = k - 5.7;
+      if (loaded) { loaded = false; shown = 0; note.paint(); }
+      if (now !== shown) paint(now);
+      badge.visible = turn > 0; badge.scale.setScalar(pop(Math.min(turn / .45, (9.4 - k) / .25)));
+      const hop = turn > 0 && turn < 1 ? Math.abs(Math.sin(turn * Math.PI * 2)) * .09 * (1 - turn) : 0;
+      phone.position.y = 1.72 + hop; phone.rotation.z = Math.sin(t * .9) * .015;
+      slip.position.y = 1.05 + Math.sin(t * 1.5) * .06; slip.rotation.set(-.08, .3 + Math.sin(t * .8) * .12, .1);
+    },
+  };
+}
+
+/* ───────── Home Guardian: a webcam that checks each face ───────── */
+function buildHome() {
+  const root = new Group(), OK = '#1fb574', BAD = '#ff4338', IDLE = '#c3cde2';
+  box(4.9, .2, 1.25, .1, shell, root, 0, .1, .35); const rail = box(4.6, .05, .3, .02, blue, root, 0, .215, .55); rail.castShadow = false;
+  // Webcam
+  disc(.075, 1.5, joint, root, 0, .95, -.42); disc(.36, .08, joint, root, 0, .24, -.42);
+  const cam = group(root, 0, 2.28, -.3), F = [.66, .5, .42, 3.2]; mesh(pebble(...F), shell, cam);
+  const ring = mesh(new TorusGeometry(.34, .055, 20, 56), blue, cam, 0, 0, .37); ring.castShadow = false;
+  const barrel = disc(.33, .16, dark, cam, 0, 0, .34); barrel.rotation.x = Math.PI / 2;
+  const iris = group(cam, 0, 0, .43), pupil = mesh(new CircleGeometry(.15, 40), glow, iris); pupil.castShadow = false;
+  const glint = mesh(new CircleGeometry(.045, 24), new MeshBasicMaterial({ color: '#ffffff' }), iris, .07, .07, .004); glint.castShadow = false;
+  const led = new MeshStandardMaterial({ color: OK, emissive: OK, emissiveIntensity: 1 }); ball(.045, led, cam, .5, .26, .27).castShadow = false;
+  const light = new MeshBasicMaterial({ color: '#8fd6ff', transparent: true, opacity: .2, depthWrite: false, side: 2 });
+  // Faces on cards
+  const PEOPLE = [['#f2c29b', '#3a2a22', '#1f4bff'], ['#c98d62', '#17181d', '#ffb21f'], null, ['#e8b088', '#6b4630', '#1fb6a6'], ['#a86f49', '#17181d', '#ff6b4a']], N = PEOPLE.length, GAP = 1.5;
+  const cards = PEOPLE.map(who => {
+    const g = group(root, 0, .92, .55), rim = matte(IDLE);
+    slab(1.16, 1.36, .1, .17, rim, g, 0, 0, 0); slab(1, 1.2, .13, .11, who ? matte('#eef3ff') : matte('#565d70'), g, 0, 0, 0);
+    // Shown on both sides: one for the webcam, one for the visitor
+    for (const s of [0, Math.PI]) {
+      const p = group(g, 0, 0, 0); p.rotation.y = s;
+      const flat = (geo, mat, y, z) => { const m = mesh(geo, mat, p, 0, y, z); m.scale.z = .3; return m; };
+      flat(pebble(.38, .25, .2, 2.6), who ? matte(who[2]) : joint, -.36, .08);
+      flat(pebble(.23, .28, .25, 2.3), who ? matte(who[0]) : dark, .1, .1);
+      if (who) { flat(pebble(.26, .16, .26, 2.6), matte(who[1]), .29, .1); for (const e of [-1, 1]) { const d = ball(.028, dark, p, e * .085, .1, .172); d.castShadow = false; }
+        const smile = mesh(new TorusGeometry(.07, .014, 10, 24, Math.PI), dark, p, 0, .03, .165); smile.rotation.z = Math.PI; smile.castShadow = false; }
+      else { flat(pebble(.3, .33, .22, 2.6), joint, .14, .06); for (const e of [-1, 1]) ball(.03, glow, p, e * .085, .11, .18).castShadow = false; }
+    }
+    const mark = group(g, .5, .6, .12), coin = disc(.19, .07, matte(who ? OK : BAD), mark, 0, 0, 0); coin.rotation.x = Math.PI / 2;
+    if (who) tick(shell, mark, .2, .05); else { box(.055, .16, .04, .018, shell, mark, 0, .035, .045); ball(.032, shell, mark, 0, -.09, .045); }
+    return { g, rim, mark, who };
+  });
+  const beam = mesh(new CylinderGeometry(.12, .5, 1, 40, 1, true).translate(0, -.5, 0), light, root, 0, 2.2, .1); beam.castShadow = beam.receiveShadow = false;
+  beam.scale.y = 1.05; beam.rotation.x = -.42;
+  // The text message
+  const sms = group(root, 1.5, 2.5, .15);
+  slab(1.62, .74, .1, .2, shell, sms, 0, 0, 0); const tail = mesh(new CylinderGeometry(.001, .13, .24, 3), shell, sms, -.5, -.43, 0); tail.rotation.x = Math.PI; tail.scale.z = .4;
+  const text = screen(1.5, .62, .15, (c, w, h) => {
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = BAD; c.beginPath(); c.arc(82, h / 2, 48, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; type(c, 72, 800); c.fillText('!', 82, h / 2 + 26);
+    c.textAlign = 'left'; c.fillStyle = '#14151b'; type(c, 46, 800); c.fillText('Unknown face', 152, h / 2 - 8); c.fillStyle = '#5a6072'; type(c, 34, 500); c.fillText('Text message sent', 152, h / 2 + 42);
+  }, sms, 0, 0, .056);
+  let loaded = false; text.paint(); document.fonts?.load('800 40px "Red Hat Display"').then(() => { loaded = true; }).catch(() => {});
+
+  const HOLD = 2.2, TURN = 3.2;
+  return {
+    root,
+    update(dt, t, look) {
+      if (loaded) { loaded = false; text.paint(); }
+      const time = t + 1.1, step = Math.floor(time / TURN), k = time % TURN, slide = smoothstep(k, HOLD, TURN), known = k > .55 && k < HOLD + .15;
+      cards.forEach((c, i) => {
+        const off = (((i - step - slide + N / 2) % N) + N) % N - N / 2, near = off * off < .02;
+        c.g.position.x = off * GAP; c.g.scale.setScalar(Math.max(.01, 1 - smoothstep(Math.abs(off), 1.05, 1.6)) * (1 - Math.min(1, Math.abs(off)) * .14)); c.g.visible = Math.abs(off) < 1.6;
+        c.g.position.y = .24 + .69 * c.g.scale.y; c.g.rotation.y = -off * .22;
+        const judged = near && known; c.rim.color.set(judged ? (c.who ? OK : BAD) : IDLE);
+        c.mark.visible = judged; c.mark.scale.setScalar(pop(Math.min((k - .55) / .35, (HOLD + .15 - k) / .15)));
+        if (near && !c.who && judged) c.g.position.x += Math.sin(t * 38) * .018 * Math.max(0, 1 - (k - .55) * 1.6);
+      });
+      const alarm = known && !PEOPLE[((step % N) + N) % N], tone = !known ? '#8fd6ff' : alarm ? BAD : OK;
+      led.color.set(tone); led.emissive.set(tone); light.color.set(tone); light.opacity = k < HOLD + .15 ? .24 : .07;
+      beam.scale.x = beam.scale.z = known ? 1 : .88 + Math.sin(t * 9) * .1;
+      cam.rotation.x = .34 + clamp(look.y, -1, 1) * .06; cam.rotation.y = damp(cam.rotation.y, Math.sin(slide * Math.PI) * -.35 + look.x * .12, 8, dt);
+      iris.scale.y = t % 4.1 < .13 ? .1 : 1;
+      sms.visible = alarm && k > .8; sms.scale.setScalar(pop(Math.min((k - .8) / .4, (HOLD + .15 - k) / .2))); sms.position.y = 2.5 + Math.sin(t * 2.4) * .03;
     },
   };
 }
@@ -498,9 +616,9 @@ const SETUPS = {
   hero: { build: buildRobot, eye: [0, 1.62, 7.2], aim: [.1, 1.56, 0], fit: [3.1, 3.75], turn: -.2 },
   peek: { build: buildRobot, eye: [0, 2.2, 6], aim: [0, 2.05, 0], fit: [2.4, 2.02], turn: 0 },
   dog: { build: buildDog, eye: [3.1, 1.75, 5], aim: [0, .72, .05], fit: [2.9, 2.1], turn: .1, spin: true },
-  traffic: { build: buildTraffic, eye: [-3.4, 3.9, 6.2], aim: [0, .98, 0], fit: [4.8, 4.35], turn: 0, spin: true },
-  calendar: { build: buildCalendar, eye: [-1.8, 2.3, 6.6], aim: [0, 1.25, 0], fit: [4, 3.1], turn: 0, spin: true },
-  home: { build: buildHome, eye: [2.6, 3.1, 6.4], aim: [0, 1.02, 0], fit: [4.7, 3.5], turn: 0, spin: true },
+  traffic: { build: buildTraffic, eye: [-3.4, 5.4, 6], aim: [0, .62, 0], fit: [5.6, 4.7], turn: 0, spin: true },
+  calendar: { build: buildCalendar, eye: [-1.5, 2.6, 6.8], aim: [0, 1.52, 0], fit: [4.1, 3.9], turn: 0, spin: true },
+  home: { build: buildHome, eye: [-1.3, 2.7, 6.8], aim: [0, 1.45, 0], fit: [5, 3.5], turn: 0, spin: true },
   humanoid: { build: buildHumanoid, eye: [1.1, 2.1, 7], aim: [0, 1.52, 0], fit: [3.5, 3.45], turn: 0, spin: true },
   welcome: { build: buildRobot, eye: [0, 2.14, 7], aim: [.12, 1.81, 0], fit: [2.9, 3.88], turn: 0 },
 };
