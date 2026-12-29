@@ -195,6 +195,7 @@ canvas.ready { opacity: 1; }
 .turn .icon { width: 50px; height: 50px; background: var(--quiet); color: var(--ink); }
 .turn .icon:hover { background: var(--button); color: #fff; }
 .reel:not(.on) .turn { display: none; }
+.proof .also { margin-top: 20px; text-align: center; }
 .proof { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px clamp(32px, 6vw, 96px); margin-top: clamp(64px, 8vw, 120px); }
 .proof h2 { font-size: clamp(30px, 3vw, 42px); }
 #papers h3 { margin-top: 28px; font-size: 22px; }
