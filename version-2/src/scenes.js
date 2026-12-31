@@ -618,7 +618,7 @@ const SETUPS = {
   dog: { build: buildDog, eye: [3.1, 1.75, 5], aim: [0, .72, .05], fit: [2.9, 2.1], turn: .1, spin: true },
   traffic: { build: buildTraffic, eye: [-3.4, 5.4, 6], aim: [0, .62, 0], fit: [5.6, 4.7], turn: 0, spin: true },
   calendar: { build: buildCalendar, eye: [-1.5, 2.6, 6.8], aim: [0, 1.52, 0], fit: [4.1, 3.9], turn: 0, spin: true },
-  home: { build: buildHome, eye: [-1.3, 2.7, 6.8], aim: [0, 1.45, 0], fit: [5, 3.5], turn: 0, spin: true },
+  home: { build: buildHome, eye: [-1.3, 2.7, 6.8], aim: [0, 1.36, 0], fit: [5, 4], turn: 0, spin: true },
   humanoid: { build: buildHumanoid, eye: [1.1, 2.1, 7], aim: [0, 1.52, 0], fit: [3.5, 3.45], turn: 0, spin: true },
   welcome: { build: buildRobot, eye: [0, 2.14, 7], aim: [.12, 1.81, 0], fit: [2.9, 3.88], turn: 0 },
 };
